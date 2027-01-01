@@ -192,6 +192,22 @@ export default function WebmailPage() {
       return;
     }
     try {
+      if (targetFolder === "sent") {
+        const sendRes = await fetch("/api/webmail/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: draft.from_address,
+            to: draft.to_address.trim(),
+            subject: draft.subject || "(Sem assunto)",
+            text: draft.body || "",
+          }),
+        });
+        const sendData = await sendRes.json().catch(() => ({}));
+        if (!sendRes.ok) {
+          throw new Error(sendData?.error || "Falha ao enviar e-mail via Resend.");
+        }
+      }
       const created = await createWebmailMessage({
         folder: targetFolder,
         mailbox: draft.from_address,
