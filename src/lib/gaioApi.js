@@ -688,3 +688,38 @@ export async function uploadMediaFile(file) {
 
   throw new Error("Crie o bucket 'gaio-media' no Supabase Storage para enviar áudios e arquivos.");
 }
+
+/* ---------- Moderação (Reports) ---------- */
+
+export async function submitReport({ reporterId, targetType, targetId, reason, details }) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { error } = await supabase.from("reports").insert({
+    reporter_id: reporterId,
+    target_type: targetType,
+    target_id: targetId,
+    reason,
+    details: (details || "").trim(),
+    status: "open",
+  });
+  if (error) throw error;
+}
+
+export async function loadAllReports() {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("reports")
+    .select("id, reporter_id, target_type, target_id, reason, details, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function updateReportStatus(reportId, status) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { error } = await supabase
+    .from("reports")
+    .update({ status })
+    .eq("id", reportId);
+  if (error) throw error;
+}

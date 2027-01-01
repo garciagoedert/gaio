@@ -28,8 +28,11 @@ import {
   Sun,
   Moon,
   Paperclip,
+  Flag,
 } from "lucide-react";
 import MessageContent from "./MessageContent";
+import ReportModal from "./ReportModal";
+import PlusModal from "./PlusModal";
 import {
   INITIAL_SERVERS,
   INITIAL_MEMBERS,
@@ -111,6 +114,8 @@ export default function GaioApp() {
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
   const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends"
   const [theme, setTheme] = useState("light"); // "light" | "dark"
+  const [reportTarget, setReportTarget] = useState(null);
+  const [plusOpen, setPlusOpen] = useState(false);
   const [exploreSection, setExploreSection] = useState("all"); // "all" | "communities" | "news" | "sponsors"
   const [friendsSection, setFriendsSection] = useState("all"); // "all" | "pending" | "add" | "dm"
   const [selectedFriend, setSelectedFriend] = useState(null);
@@ -1134,6 +1139,14 @@ export default function GaioApp() {
             </button>
             <button
               className="pill-btn"
+              title="Conhecer o Gaio Plus"
+              onClick={() => setPlusOpen(true)}
+              style={{ borderColor: "rgba(255,214,10,0.45)", color: "var(--br-yellow)" }}
+            >
+              <Sparkles size={14} /> Plus
+            </button>
+            <button
+              className="pill-btn"
               title="Convidar por @username ou ver convites"
               onClick={() => setModal("invite")}
             >
@@ -1334,6 +1347,19 @@ export default function GaioApp() {
                       <MessageContent content={msg.text} />
                     </div>
                     <div className="msg-actions">
+                      <button
+                        className="icon-btn"
+                        title="Denunciar mensagem"
+                        onClick={() =>
+                          setReportTarget({
+                            type: "message",
+                            id: msg.id,
+                            preview: msg.text,
+                          })
+                        }
+                      >
+                        <Flag size={13} />
+                      </button>
                       {msg.authorId === currentUser.id && (
                         <button
                           className="icon-btn danger"
@@ -1645,6 +1671,14 @@ export default function GaioApp() {
           );
         }}
       />
+      <ReportModal
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        reporterId={currentUser?.id}
+        target={reportTarget}
+      />
+
+      <PlusModal open={plusOpen} onClose={() => setPlusOpen(false)} />
     </div>
   );
 }
