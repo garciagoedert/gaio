@@ -557,9 +557,12 @@ export default function GaioApp() {
       <aside className="server-rail" aria-label="Servidores">
         <button
           className="brand-mark"
-          aria-label="Gaio — Início"
-          title="Gaio — Início"
-          onClick={() => handleSelectServer(servers[0])}
+          aria-label="Gaio — Explorar"
+          title="Gaio — Explorar"
+          onClick={() => {
+            setActiveView("explore");
+            setExploreSection("all");
+          }}
         >
           <HomeMascot iconRef={homeIcon} />
         </button>
@@ -729,6 +732,18 @@ export default function GaioApp() {
                     </button>
                   </div>
                 ))}
+                <div className="channel-row">
+                  <button
+                    className="channel-item"
+                    onClick={() => {
+                      setProfileSection("shop");
+                      setActiveView("profile");
+                    }}
+                  >
+                    <Sparkles size={15} />
+                    <span>Lojinha de XP</span>
+                  </button>
+                </div>
               </div>
             </nav>
           </>

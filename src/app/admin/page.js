@@ -126,6 +126,58 @@ export default function AdminPage() {
   const [paymentFilter, setPaymentFilter] = useState("all");
 
   const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [customMailboxes, setCustomMailboxes] = useState([
+    "contato@gaio.app",
+    "suporte@gaio.app",
+    "financeiro@gaio.app",
+    "oi@gaio.app",
+  ]);
+  const [newMailboxPrefix, setNewMailboxPrefix] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("gaio_custom_mailboxes") || "null");
+      if (Array.isArray(saved) && saved.length > 0) {
+        setCustomMailboxes(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function handleAddMailbox(e) {
+    e.preventDefault();
+    const clean = newMailboxPrefix
+      .trim()
+      .toLowerCase()
+      .replace(/@gaio\.app$/i, "")
+      .replace(/[^a-z0-9._-]/g, "");
+    if (!clean) return;
+    const addr = `${clean}@gaio.app`;
+    if (customMailboxes.includes(addr)) {
+      setNotice(`A caixa ${addr} já existe.`);
+      return;
+    }
+    const next = [...customMailboxes, addr];
+    setCustomMailboxes(next);
+    setNewMailboxPrefix("");
+    try {
+      localStorage.setItem("gaio_custom_mailboxes", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    setNotice(`Caixa ${addr} criada!`);
+  }
+
+  function handleRemoveMailbox(addr) {
+    const next = customMailboxes.filter((m) => m !== addr);
+    setCustomMailboxes(next);
+    try {
+      localStorage.setItem("gaio_custom_mailboxes", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
   const [newPayment, setNewPayment] = useState({
     user_id: "",
     amount_reais: "14,90",
@@ -1173,7 +1225,7 @@ export default function AdminPage() {
             <div style={cardStyle({ display: "grid", gap: 16, padding: 24 })}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <div style={{ width: 48, height: 48, display: "grid", placeItems: "center" }}>
+                  <div style={{ width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", transform: "scale(0.72)" }}>
                     <HomeMascot />
                   </div>
                   <div>
@@ -1181,7 +1233,7 @@ export default function AdminPage() {
                       Webmail oficial @gaio.app
                     </h2>
                     <p style={{ margin: "3px 0 0", fontSize: 13, color: DARK.muted }}>
-                      Caixas previstas: contato@, suporte@, financeiro@ e oi@gaio.app
+                      Crie e gerencie qualquer caixa de e-mail personalizada no domínio gaio.app
                     </p>
                   </div>
                 </div>
@@ -1189,22 +1241,80 @@ export default function AdminPage() {
                   Abrir Webmail completo <ExternalLink size={13} />
                 </Link>
               </div>
-              <div
-                style={{
-                  padding: 14,
-                  borderRadius: 12,
-                  background: DARK.input,
-                  border: `1px solid ${DARK.border}`,
-                  fontSize: 13,
-                  color: DARK.soft,
-                  lineHeight: 1.55,
-                }}
-              >
-                A primeira versão do Webmail já está disponível em <strong>/webmail</strong> com
-                pastas (Caixa de entrada, Enviados, Rascunhos, Arquivo, Lixeira), compositor de
-                e-mails e filtros por caixa. Para recebimento e envio SMTP real, precisaremos
-                apontar os registros <strong>MX / SPF / DKIM</strong> de <code>gaio.app</code> para
-                o provedor de e-mail escolhido (ex.: Resend ou Hostinger Mail).
+
+              <form onSubmit={handleAddMailbox} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    background: DARK.input,
+                    border: `1px solid ${DARK.border}`,
+                    borderRadius: 10,
+                    padding: "0 12px",
+                    flex: 1,
+                    minWidth: 240,
+                  }}
+                >
+                  <input
+                    value={newMailboxPrefix}
+                    onChange={(e) => setNewMailboxPrefix(e.target.value)}
+                    placeholder="ex.: paulo, parcerias, juridico"
+                    style={{
+                      flex: 1,
+                      background: "transparent",
+                      border: "none",
+                      outline: "none",
+                      color: DARK.text,
+                      padding: "10px 0",
+                      fontSize: 13,
+                    }}
+                  />
+                  <span style={{ fontSize: 13, color: DARK.muted, fontWeight: 700 }}>@gaio.app</span>
+                </div>
+                <button type="submit" style={btnStyle("primary")}>
+                  <Plus size={14} /> Criar e-mail
+                </button>
+              </form>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {customMailboxes.map((addr) => (
+                  <div
+                    key={addr}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      background: DARK.input,
+                      border: `1px solid ${DARK.border}`,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: DARK.text,
+                    }}
+                  >
+                    <Mail size={13} color={DARK.blue} />
+                    {addr}
+                    {customMailboxes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMailbox(addr)}
+                        title="Remover caixa"
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: DARK.muted,
+                          cursor: "pointer",
+                          fontSize: 14,
+                          lineHeight: 1,
+                          padding: 0,
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}

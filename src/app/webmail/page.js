@@ -45,8 +45,7 @@ const DARK = {
   muted: "#788796",
 };
 
-const MAILBOXES = [
-  "all",
+const DEFAULT_MAILBOXES = [
   "contato@gaio.app",
   "suporte@gaio.app",
   "financeiro@gaio.app",
@@ -87,6 +86,17 @@ function btnStyle(variant = "default", extra = {}) {
 
 export default function WebmailPage() {
   const [authState, setAuthState] = useState("checking");
+  const [customMailboxes, setCustomMailboxes] = useState(DEFAULT_MAILBOXES);
+  const MAILBOXES = ["all", ...customMailboxes];
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("gaio_custom_mailboxes") || "null");
+      if (Array.isArray(saved) && saved.length > 0) setCustomMailboxes(saved);
+    } catch {
+      // ignore
+    }
+  }, []);
   const [folder, setFolder] = useState("inbox");
   const [mailbox, setMailbox] = useState("all");
   const [messages, setMessages] = useState([]);
