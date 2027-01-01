@@ -45,6 +45,7 @@ import {
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import BoostModal from "./BoostModal";
+import NotificationsBell from "./NotificationsBell";
 import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
@@ -1044,6 +1045,18 @@ export default function GaioApp() {
             >
               <Sparkles size={14} /> Plus
             </button>
+            <NotificationsBell
+              userId={currentUser?.id}
+              onOpenNotification={(n) => {
+                if (n.type === "dm") {
+                  setActiveView("friends");
+                } else if (n.server_id) {
+                  setActiveView("server");
+                  setActiveServerId(n.server_id);
+                  if (n.channel_id) setActiveChannelId(n.channel_id);
+                }
+              }}
+            />
             <button
               className="pill-btn"
               title="Convidar por @username ou ver convites"

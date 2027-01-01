@@ -1045,3 +1045,44 @@ export async function leaveServer(serverId, userId) {
   if (error) throw error;
   return true;
 }
+
+export async function loadNotifications(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) return [];
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, user_id, from_user_id, type, title, body, server_id, channel_id, is_read, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function createNotification({ userId, fromUserId, type, title, body = "", serverId = null, channelId = null }) {
+  if (!isSupabaseConfigured || !supabase || !userId || userId === fromUserId) return null;
+  const { data, error } = await supabase
+    .from("notifications")
+    .insert({
+      user_id: userId,
+      from_user_id: fromUserId || null,
+      type,
+      title,
+      body: String(body || "").slice(0, 180),
+      server_id: serverId,
+      channel_id: channelId,
+    })
+    .select()
+    .single();
+  if (error) return null;
+  return data;
+}
+
+export async function markNotificationRead(id) {
+  if (!isSupabaseConfigured || !supabase || !id) return;
+  await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+}
+
+export async function markAllNotificationsRead(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) return;
+  await supabase.from("notifications").update({ is_read: true }).eq("user_id", userId).eq("is_read", false);
+}
