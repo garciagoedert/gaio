@@ -201,14 +201,47 @@ export default function FriendsView({
           )}
         </div>
 
-        <form className="composer-wrap" onSubmit={handleSendDm}>
-          <div className="composer">
+        <form
+          onSubmit={handleSendDm}
+          style={{
+            padding: "12px 20px 18px",
+            borderTop: "1px solid var(--border)",
+            background: "var(--bg-main)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              background: "var(--bg-input)",
+              border: "1px solid var(--border)",
+              borderRadius: 12,
+              padding: "6px 6px 6px 14px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            }}
+          >
             <input
               placeholder={`Conversar com ${selectedFriend.name}...`}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              style={{
+                flex: 1,
+                background: "transparent",
+                border: "none",
+                outline: "none",
+                color: "var(--text)",
+                fontSize: 14,
+                minWidth: 0,
+              }}
             />
-            <button type="submit" className="send-btn" disabled={!draft.trim()} aria-label="Enviar">
+            <button
+              type="submit"
+              className="send-btn"
+              disabled={!draft.trim()}
+              aria-label="Enviar"
+              style={{ flexShrink: 0 }}
+            >
               <Send size={16} />
             </button>
           </div>
