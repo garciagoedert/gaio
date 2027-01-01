@@ -409,13 +409,13 @@ export default function AdminPage() {
           overflowY: "auto",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 6px" }}>
-          <div style={{ width: 40, height: 40, display: "grid", placeItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 6px 6px" }}>
+          <div style={{ width: 38, height: 38, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", transform: "scale(0.68)", transformOrigin: "center" }}>
             <HomeMascot />
           </div>
-          <div>
-            <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: -0.2 }}>Gaio Admin</div>
-            <div style={{ fontSize: 11, color: DARK.muted }}>Central da plataforma</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: -0.2, lineHeight: 1.2 }}>Gaio Admin</div>
+            <div style={{ fontSize: 11, color: DARK.muted, lineHeight: 1.3 }}>Central da plataforma</div>
           </div>
         </div>
 

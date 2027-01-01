@@ -730,7 +730,7 @@ export async function loadAdminUsers() {
   if (!isSupabaseConfigured || !supabase) return [];
   const full = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_color, status, is_platform_admin, plan, plus_since, account_status, created_at")
+    .select("id, username, display_name, status, is_platform_admin, plan, plus_since, account_status, created_at")
     .order("created_at", { ascending: false })
     .limit(500);
   if (!full.error) return full.data || [];
@@ -738,7 +738,7 @@ export async function loadAdminUsers() {
   // Fallback caso migration_v7 ainda não tenha sido aplicada
   const fallback = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_color, status, is_platform_admin, plan, plus_since, created_at")
+    .select("id, username, display_name, status, is_platform_admin, plan, plus_since, created_at")
     .order("created_at", { ascending: false })
     .limit(500);
   if (fallback.error) throw fallback.error;
