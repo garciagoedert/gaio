@@ -692,6 +692,7 @@ export default function GaioApp() {
     return <Hash size={16} strokeWidth={2.2} />;
   }
 
+  const isOwner = !activeServer.ownerId || activeServer.ownerId === currentUser.id;
   const isVoiceView = activeChannel.type === "voice" || activeChannel.type === "stage";
   const stageOccupants = voiceState[activeChannel.id] || [];
 
@@ -769,13 +770,15 @@ export default function GaioApp() {
           <span className="server-title">{activeServer.name}</span>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span className="server-badge">{activeServer.badge}</span>
-            <button
-              className="cat-add-btn"
-              title="Configurações e cargos da comunidade"
-              onClick={() => setModal("settings")}
-            >
-              <Settings size={14} />
-            </button>
+            {isOwner && (
+              <button
+                className="cat-add-btn"
+                title="Configurações e cargos da comunidade"
+                onClick={() => setModal("settings")}
+              >
+                <Settings size={14} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -784,17 +787,19 @@ export default function GaioApp() {
             <div key={category} className="cat-group">
               <div className="cat-label">
                 <span>{category}</span>
-                <button
-                  className="cat-add-btn"
-                  title={`Criar canal em ${category}`}
-                  onClick={() => {
-                    setNewChannelCategory(category);
-                    setNewChannelType(category.includes("VOZ") || category.includes("CALL") ? "voice" : "text");
-                    setModal("channel");
-                  }}
-                >
-                  <Plus size={14} strokeWidth={2.5} />
-                </button>
+                {isOwner && (
+                  <button
+                    className="cat-add-btn"
+                    title={`Criar canal em ${category}`}
+                    onClick={() => {
+                      setNewChannelCategory(category);
+                      setNewChannelType(category.includes("VOZ") || category.includes("CALL") ? "voice" : "text");
+                      setModal("channel");
+                    }}
+                  >
+                    <Plus size={14} strokeWidth={2.5} />
+                  </button>
+                )}
               </div>
 
               {channels.map((ch) => {
@@ -1131,20 +1136,34 @@ export default function GaioApp() {
           <div className="cat-label">
             <span>ONLINE — {members.length}</span>
           </div>
-          {members.map((m) => (
-            <div key={m.id} className="member-item">
-              <div className="avatar" style={{ background: m.avatarBg }}>
-                {m.avatarText}
-                <span className={`status-dot ${m.status}`} />
-              </div>
-              <div>
-                <div className="user-name" style={{ color: m.roleColor }}>
-                  {m.name} {m.id === currentUser.id ? "• você" : ""}
+          {members.map((m) => {
+            const memberIsOwner =
+              activeServer.ownerId ? activeServer.ownerId === m.id : m.id === currentUser.id;
+            return (
+              <div key={m.id} className="member-item">
+                <div className="avatar" style={{ background: m.avatarBg, overflow: "hidden" }}>
+                  {m.avatarUrl ? (
+                    <img
+                      src={m.avatarUrl}
+                      alt={m.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    m.avatarText
+                  )}
+                  <span className={`status-dot ${m.status}`} />
                 </div>
-                <div className="member-role">{m.role}</div>
+                <div>
+                  <div className="user-name" style={{ color: memberIsOwner ? "#FFD60A" : m.roleColor }}>
+                    {m.name} {m.id === currentUser.id ? "• você" : ""}
+                  </div>
+                  <div className="member-role" style={memberIsOwner ? { color: "#FFD60A", fontWeight: 700 } : undefined}>
+                    {memberIsOwner ? "👑 Dono" : m.role}
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </aside>
       )}
 
