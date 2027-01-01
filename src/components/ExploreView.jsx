@@ -14,6 +14,7 @@ import {
   Compass,
 } from "lucide-react";
 import { loadExploreServers, joinServer, boostCommunity } from "../lib/gaioApi";
+import { BrazilMascot } from "./Mascots";
 
 const CATEGORIES = [
   { id: "all", label: "Início" },
@@ -411,7 +412,9 @@ export default function ExploreView({
                             boxShadow: "0 4px 12px rgba(0,0,0,0.28)",
                           }}
                         >
-                          {srv.iconUrl ? (
+                          {srv.name === "Gaio Brasil" && !srv.iconUrl ? (
+                            <BrazilMascot size={44} />
+                          ) : srv.iconUrl ? (
                             <img
                               src={srv.iconUrl}
                               alt={srv.name}

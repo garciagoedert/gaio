@@ -65,6 +65,67 @@ export function HomeMascot({iconRef}) {
   </span>;
 }
 
+export function BrazilMascot({ size = 44 }) {
+  const id = "gaiobr" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const group = useGaze();
+  const ref = (name) => `url(#${id}${name})`;
+  return (
+    <span
+      ref={group}
+      className="gaio-pals home-pal"
+      aria-hidden="true"
+      style={{ width: size, height: size, display: "inline-grid", placeItems: "center" }}
+    >
+      <span className="gaio-pal blue" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 120 120" focusable="false" style={{ width: "100%", height: "100%" }}>
+          <defs>
+            <linearGradient id={id + "bg"} x2="0" y2="1">
+              <stop stopColor="#2EE68E" />
+              <stop offset=".5" stopColor="#009C3B" />
+              <stop offset="1" stopColor="#006B2A" />
+            </linearGradient>
+            <linearGradient id={id + "diamond"} x2="0" y2="1">
+              <stop stopColor="#FFE854" />
+              <stop offset="1" stopColor="#F5B800" />
+            </linearGradient>
+            <linearGradient id={id + "edge"} x2="0" y2="1">
+              <stop stopColor="white" stopOpacity=".8" />
+              <stop offset=".5" stopColor="#2EE68E" stopOpacity=".25" />
+              <stop offset="1" stopColor="#2EE68E" />
+            </linearGradient>
+            <radialGradient id={id + "globe"} cx=".5" cy=".42" r=".65">
+              <stop stopColor="#3B82F6" />
+              <stop offset=".7" stopColor="#1D4ED8" />
+              <stop offset="1" stopColor="#0F2A7A" />
+            </radialGradient>
+            <radialGradient id={id + "pearl"} cx=".44" cy=".3" r=".73">
+              <stop stopColor="white" />
+              <stop offset=".65" stopColor="#FCFEFF" />
+              <stop offset=".9" stopColor="#E8F2FF" />
+              <stop offset="1" stopColor="#C2D7FF" />
+            </radialGradient>
+          </defs>
+          <path
+            d="M42 12H78Q108 12 108 42V78Q108 108 78 108H42Q12 108 12 78V42Q12 12 42 12Z"
+            fill={ref("bg")}
+            stroke={ref("edge")}
+            strokeWidth="1.2"
+          />
+          <polygon points="60,21 99,60 60,99 21,60" fill={ref("diamond")} opacity=".96" />
+          <circle cx="60" cy="60" r="24" fill={ref("globe")} />
+          <g className="pal-gaze">
+            <g className="pal-blink">
+              {[-1, 1].map((side) => (
+                <circle key={side} cx={60 + side * 12.2} cy={58} r={10.2} fill={ref("pearl")} />
+              ))}
+            </g>
+          </g>
+        </svg>
+      </span>
+    </span>
+  );
+}
+
 export default function Mascots({hero=false}) {
   const group = useGaze();
   return <div ref={group} aria-hidden="true" className={"gaio-pals"+(hero?" hero-pals":"")}>

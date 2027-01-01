@@ -45,7 +45,7 @@ import {
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import useCall from "./useCall";
-import { HomeMascot } from "./Mascots";
+import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
 import FriendsView from "./FriendsView";
@@ -577,7 +577,9 @@ export default function GaioApp() {
             onClick={() => handleSelectServer(srv)}
             style={{ "--srv-accent": srv.accent, overflow: "hidden", padding: 0 }}
           >
-            {srv.iconUrl ? (
+            {srv.name === "Gaio Brasil" && !srv.iconUrl ? (
+              <BrazilMascot size={46} />
+            ) : srv.iconUrl ? (
               <img
                 src={srv.iconUrl}
                 alt={srv.name}
