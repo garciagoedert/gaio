@@ -1032,3 +1032,16 @@ export async function boostCommunity(communityId, source = "xp") {
   if (error) throw error;
   return data;
 }
+
+export async function leaveServer(serverId, userId) {
+  if (!isSupabaseConfigured || !supabase || !serverId || !userId) {
+    throw new Error("Dados inválidos para sair da comunidade.");
+  }
+  const { error } = await supabase
+    .from("members")
+    .delete()
+    .eq("server_id", serverId)
+    .eq("user_id", userId);
+  if (error) throw error;
+  return true;
+}

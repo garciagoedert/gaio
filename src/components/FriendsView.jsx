@@ -169,41 +169,76 @@ export default function FriendsView({
               Nenhuma mensagem ainda. Mande um oi para <strong>{selectedFriend.name}</strong>!
             </div>
           ) : (
-            messages.map((m) => {
-              const isMe = m.senderId === user.id;
-              const author = isMe ? user : selectedFriend;
-              return (
-                <div key={m.id} className="message-row">
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 0" }}>
+              {messages.map((m) => {
+                const isMe = m.senderId === user.id;
+                const author = isMe ? user : selectedFriend;
+                return (
                   <div
-                    className="avatar"
+                    key={m.id}
                     style={{
-                      background: author.avatarBg || "#00D26A",
-                      overflow: "hidden",
-                      flexShrink: 0,
+                      display: "flex",
+                      alignItems: "flex-end",
+                      justifyContent: isMe ? "flex-end" : "flex-start",
+                      gap: 8,
                     }}
                   >
-                    {author.avatarUrl ? (
-                      <img
-                        src={author.avatarUrl}
-                        alt={author.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    ) : (
-                      author.avatarText || (author.name || "US").slice(0, 2).toUpperCase()
+                    {!isMe && (
+                      <div
+                        className="avatar"
+                        style={{
+                          width: 28,
+                          height: 28,
+                          fontSize: 11,
+                          background: author.avatarBg || "#1d7bff",
+                          overflow: "hidden",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {author.avatarUrl ? (
+                          <img
+                            src={author.avatarUrl}
+                            alt={author.name}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        ) : (
+                          author.avatarText || (author.name || "US").slice(0, 2).toUpperCase()
+                        )}
+                      </div>
                     )}
-                  </div>
-                  <div className="msg-body">
-                    <div className="msg-meta">
-                      <span className="msg-author" style={{ color: isMe ? "#00D26A" : "#fff" }}>
-                        {author.name}
-                      </span>
-                      <span className="msg-time">{m.timestamp}</span>
+                    <div
+                      style={{
+                        maxWidth: "min(68%, 520px)",
+                        padding: "9px 13px",
+                        borderRadius: isMe ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                        background: isMe
+                          ? "linear-gradient(135deg, rgba(0,210,106,0.22), rgba(0,168,84,0.16))"
+                          : "var(--bg-elevated, #151b26)",
+                        border: isMe
+                          ? "1px solid rgba(0,210,106,0.38)"
+                          : "1px solid var(--border, rgba(255,255,255,0.08))",
+                        color: "var(--text-main, #f1f5f9)",
+                        fontSize: 14,
+                        lineHeight: 1.45,
+                        boxShadow: "0 4px 14px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <MessageContent content={m.content} />
+                      <div
+                        style={{
+                          marginTop: 4,
+                          fontSize: 10,
+                          color: isMe ? "rgba(134,239,172,0.75)" : "var(--text-muted, #94a3b8)",
+                          textAlign: isMe ? "right" : "left",
+                        }}
+                      >
+                        {m.timestamp}
+                      </div>
                     </div>
-                    <MessageContent content={m.content} />
                   </div>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
 
