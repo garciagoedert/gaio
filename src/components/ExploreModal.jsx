@@ -25,6 +25,7 @@ import {
   loadServerRoles,
   createServerRole,
   deleteServerRole,
+  createSupabaseServer,
 } from "../lib/gaioApi";
 
 const ROLE_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#F97316", "#EC4899", "#A855F7", "#94A3B8"];
@@ -159,7 +160,7 @@ export function ExploreModal({ open, onClose, user, joinedServerIds, onJoined })
   );
 }
 
-export function InviteModal({ open, onClose, server, user, onAccepted }) {
+export function InviteModal({ open, onClose, server, user, onAccepted, onServerSynced }) {
   const [username, setUsername] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -182,16 +183,29 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
   async function handleInvite(e) {
     e.preventDefault();
     if (!server?.id || !user?.id) return;
-    if (server.source !== "supabase") {
-      setError("Esta comunidade é local. Crie uma nova comunidade logado no Supabase para convidar outros usuários.");
-      return;
-    }
     setError("");
     setStatus("");
     setLoading(true);
     try {
+      let targetServerId = server.id;
+      if (server.source !== "supabase") {
+        if (!String(user.id).includes("-")) {
+          setError("Faça login com sua conta do Supabase para convidar outros usuários.");
+          setLoading(false);
+          return;
+        }
+        const synced = await createSupabaseServer({
+          name: server.name,
+          accent: server.accent || "#00D26A",
+          ownerId: user.id,
+          isPublic: Boolean(server.isPublic),
+          description: server.description || "",
+        });
+        targetServerId = synced.id;
+        if (onServerSynced) onServerSynced(server.id, synced);
+      }
       const profile = await inviteUserByUsername({
-        serverId: server.id,
+        serverId: targetServerId,
         inviterId: user.id,
         username,
       });

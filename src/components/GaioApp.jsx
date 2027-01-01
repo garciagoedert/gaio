@@ -1347,6 +1347,24 @@ export default function GaioApp() {
         server={activeServer}
         user={currentUser}
         onAccepted={(serverId) => refreshSupabaseServers(currentUser?.id, serverId)}
+        onServerSynced={(oldId, synced) => {
+          const mapped = {
+            id: synced.id,
+            name: synced.name,
+            initials: synced.short || makeInitials(synced.name),
+            badge: synced.isPublic ? "PÚBLICA" : "PRIVADA",
+            accent: synced.accent || "#00D26A",
+            ownerId: synced.ownerId,
+            isPublic: synced.isPublic,
+            description: synced.description || "",
+            inviteCode: synced.inviteCode || "",
+            source: "supabase",
+            channels: synced.channels,
+          };
+          setServers((prev) => prev.map((s) => (s.id === oldId ? mapped : s)));
+          setActiveServerId(mapped.id);
+          if (mapped.channels[0]) setActiveChannelId(mapped.channels[0].id);
+        }}
       />
 
       <ServerSettingsModal
