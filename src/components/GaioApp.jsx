@@ -33,7 +33,7 @@ import {
   INITIAL_VOICE_STATE,
 } from "../lib/mockData";
 import LandingPage from "./LandingPage";
-import { ExploreModal, InviteModal, ServerSettingsModal } from "./ExploreModal";
+import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import {
   loadMyServers,
@@ -948,10 +948,10 @@ export default function GaioApp() {
             </button>
             <button
               className="pill-btn"
-              title="Criar ou trocar usuário"
+              title="Configurações do meu perfil"
               onClick={() => setModal("users")}
             >
-              <UserPlus size={14} /> Usuários
+              <Settings size={14} /> Perfil
             </button>
             <button
               className={`icon-btn ${showMembers ? "active" : ""}`}
@@ -1261,97 +1261,29 @@ export default function GaioApp() {
         </div>
       )}
 
-      {/* Modal: Usuários (criar ou trocar) */}
-      {modal === "users" && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <span className="modal-title">Usuários do Gaio</span>
-              <button type="button" className="icon-btn" onClick={() => setModal(null)}>
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="field">
-              <label>Trocar conta ativa</label>
-              <div className="user-switch-list">
-                {members.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`user-switch-item ${m.id === currentUser.id ? "active" : ""}`}
-                    onClick={() => {
-                      setCurrentUserId(m.id);
-                      setModal(null);
-                    }}
-                  >
-                    <div className="avatar" style={{ background: m.avatarBg }}>
-                      {m.avatarText}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="user-name">{m.name}</div>
-                      <div className="user-tag">
-                        {m.role} • {m.tag}
-                      </div>
-                    </div>
-                    {m.id === currentUser.id && <Check size={16} color="#00D26A" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleCreateUser}
-              style={{ borderTop: "1px solid var(--border)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 10 }}
-            >
-              <div className="field">
-                <label>Criar novo usuário</label>
-                <input
-                  value={newUserName}
-                  onChange={(e) => setNewUserName(e.target.value)}
-                  placeholder="Nome do usuário"
-                  required
-                />
-              </div>
-              <div className="field">
-                <label>Cargo</label>
-                <select
-                  value={newUserRole}
-                  onChange={(e) => setNewUserRole(e.target.value)}
-                >
-                  <option value="Membro">Membro</option>
-                  <option value="Admin">Admin</option>
-                  <option value="Dev">Dev</option>
-                  <option value="Design">Design</option>
-                  <option value="Moderador">Moderador</option>
-                </select>
-              </div>
-              <div className="field">
-                <label>Cor do avatar</label>
-                <div className="color-row">
-                  {BR_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`color-swatch ${newUserColor === c ? "active" : ""}`}
-                      style={{ background: c }}
-                      onClick={() => setNewUserColor(c)}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="modal-actions">
-                <button type="button" className="pill-btn" onClick={() => setModal(null)}>
-                  Fechar
-                </button>
-                <button type="submit" className="pill-btn primary">
-                  Criar e entrar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ProfileModal
+        open={modal === "users"}
+        onClose={() => setModal(null)}
+        user={currentUser}
+        onUpdated={(userId, patch) => {
+          setMembers((prev) =>
+            prev.map((m) =>
+              m.id === userId
+                ? {
+                    ...m,
+                    name: patch.name,
+                    handle: patch.handle,
+                    tag: patch.tag,
+                    avatarUrl: patch.avatarUrl,
+                    avatarBg: patch.avatarBg,
+                    avatarText: makeInitials(patch.name),
+                    customStatus: patch.customStatus,
+                  }
+                : m
+            )
+          );
+        }}
+      />
 
       <ExploreModal
         open={modal === "explore"}

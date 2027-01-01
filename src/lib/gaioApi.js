@@ -158,6 +158,34 @@ export async function ensureMyProfile() {
   return user.id;
 }
 
+export async function updateMyProfile(
+  userId,
+  { displayName, username, avatarUrl, customStatus }
+) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const cleanName = (displayName || "").trim();
+  const cleanHandle = (username || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "");
+  if (!cleanName) throw new Error("Informe seu nome de exibição.");
+  if (!cleanHandle) throw new Error("Informe um @username válido.");
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert({
+      id: userId,
+      display_name: cleanName,
+      username: cleanHandle,
+      avatar_url: (avatarUrl || "").trim() || null,
+      custom_status: (customStatus || "").trim() || null,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 export async function createSupabaseServer({
   name,
   accent,

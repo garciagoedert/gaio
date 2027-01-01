@@ -26,9 +26,188 @@ import {
   createServerRole,
   deleteServerRole,
   createSupabaseServer,
+  updateMyProfile,
 } from "../lib/gaioApi";
 
 const ROLE_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#F97316", "#EC4899", "#A855F7", "#94A3B8"];
+
+export function ProfileModal({ open, onClose, user, onUpdated }) {
+  const [displayName, setDisplayName] = useState(user?.name || "");
+  const [username, setUsername] = useState(user?.handle || (user?.tag || "").replace(/^@/, ""));
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  const [avatarBg, setAvatarBg] = useState(user?.avatarBg || "#00D26A");
+  const [customStatus, setCustomStatus] = useState(user?.customStatus || "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [savedMsg, setSavedMsg] = useState("");
+
+  useEffect(() => {
+    if (!open || !user) return;
+    setDisplayName(user.name || "");
+    setUsername(user.handle || (user.tag || "").replace(/^@/, ""));
+    setAvatarUrl(user.avatarUrl || "");
+    setAvatarBg(user.avatarBg || "#00D26A");
+    setCustomStatus(user.customStatus || "");
+    setError("");
+    setSavedMsg("");
+  }, [open, user]);
+
+  if (!open || !user) return null;
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setSavedMsg("");
+    const cleanName = displayName.trim() || user.name;
+    const cleanHandle = username.trim().replace(/^@/, "").toLowerCase();
+    try {
+      if (String(user.id).includes("-")) {
+        await updateMyProfile(user.id, {
+          displayName: cleanName,
+          username: cleanHandle,
+          avatarUrl,
+          customStatus,
+        });
+      }
+      if (onUpdated) {
+        onUpdated(user.id, {
+          name: cleanName,
+          handle: cleanHandle,
+          tag: `@${cleanHandle}`,
+          avatarUrl: avatarUrl.trim(),
+          avatarBg,
+          customStatus: customStatus.trim(),
+        });
+      }
+      setSavedMsg("Perfil salvo!");
+      setTimeout(() => onClose(), 500);
+    } catch (err) {
+      setError(err?.message || "Erro ao salvar perfil.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <span className="modal-title">Meu perfil</span>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div
+              className="avatar"
+              style={{
+                width: 56,
+                height: 56,
+                fontSize: 18,
+                background: avatarBg,
+                overflow: "hidden",
+                flexShrink: 0,
+              }}
+            >
+              {avatarUrl.trim() ? (
+                <img
+                  src={avatarUrl.trim()}
+                  alt={displayName || "Avatar"}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              ) : (
+                (displayName || user.name || "GA").slice(0, 2).toUpperCase()
+              )}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>{displayName || user.name}</div>
+              <div style={{ fontSize: 12, opacity: 0.7 }}>
+                @{username.replace(/^@/, "") || "usuario"}
+                {customStatus.trim() ? ` • ${customStatus.trim()}` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="field-label">Nome de exibição</label>
+            <input
+              className="field-input"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="field-label">@username</label>
+            <input
+              className="field-input"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.replace(/^@/, ""))}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Foto de perfil (URL da imagem)</label>
+            <input
+              className="field-input"
+              placeholder="https://exemplo.com/minha-foto.jpg"
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Status personalizado</label>
+            <input
+              className="field-input"
+              placeholder="ex: Online no Gaio"
+              value={customStatus}
+              onChange={(e) => setCustomStatus(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Cor do avatar (quando sem foto)</label>
+            <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+              {ROLE_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setAvatarBg(c)}
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: "50%",
+                    background: c,
+                    border: avatarBg === c ? "2px solid #fff" : "2px solid transparent",
+                    cursor: "pointer",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {error && <div className="media-error">{error}</div>}
+          {savedMsg && <div style={{ fontSize: 12, color: "#00D26A" }}>{savedMsg}</div>}
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <button type="button" className="pill-btn" onClick={onClose}>
+              Cancelar
+            </button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? "Salvando..." : "Salvar perfil"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 export function ExploreModal({ open, onClose, user, joinedServerIds, onJoined }) {
   const [servers, setServers] = useState([]);
