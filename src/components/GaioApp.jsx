@@ -171,9 +171,15 @@ export default function GaioApp() {
   const currentUser = currentUserId ? memberMap[currentUserId] || null : null;
 
   function handleAuthSuccess(account) {
-    setMembers((prev) =>
-      prev.some((m) => m.id === account.id) ? prev : [...prev, account]
-    );
+    setMembers((prev) => {
+      const filtered = prev.filter(
+        (m) =>
+          m.id !== account.id &&
+          !(m.handle && account.handle && m.handle.toLowerCase() === account.handle.toLowerCase()) &&
+          !(m.tag && account.tag && m.tag.toLowerCase() === account.tag.toLowerCase())
+      );
+      return [...filtered, account];
+    });
     setCurrentUserId(account.id);
   }
 
