@@ -57,6 +57,7 @@ import {
   deleteServerRole,
   createSupabaseServer,
   updateMyProfile,
+  boostCommunity,
 } from "../lib/gaioApi";
 
 const ROLE_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#F97316", "#EC4899", "#A855F7", "#94A3B8"];
@@ -673,6 +674,9 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
   const [bannerUrl, setBannerUrl] = useState(server?.bannerUrl || "");
   const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
   const [category, setCategory] = useState(server?.category || "entretenimento");
+  const [boostCount, setBoostCount] = useState(server?.boostCount || 0);
+  const [boostLevel, setBoostLevel] = useState(server?.boostLevel || 0);
+  const [boosting, setBoosting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -691,6 +695,8 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
     setBannerUrl(server.bannerUrl || "");
     setIsPublic(Boolean(server.isPublic));
     setCategory(server.category || "entretenimento");
+    setBoostCount(server.boostCount || 0);
+    setBoostLevel(server.boostLevel || 0);
     setError("");
     setTab("general");
     if (server.source === "supabase") {
@@ -725,6 +731,26 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
       setError(err?.message || "Erro ao salvar configurações.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleBoostServer() {
+    if (!server?.id || server.source !== "supabase") return;
+    setBoosting(true);
+    setError("");
+    try {
+      const res = await boostCommunity(server.id, "admin").catch(() =>
+        boostCommunity(server.id, "xp")
+      );
+      const nextCount = res?.boost_count ?? boostCount + 1;
+      const nextLevel = res?.boost_level ?? boostLevel;
+      setBoostCount(nextCount);
+      setBoostLevel(nextLevel);
+      if (onUpdated) onUpdated(server.id, { boostCount: nextCount, boostLevel: nextLevel });
+    } catch (err) {
+      setError(err?.message || "Não foi possível impulsionar esta comunidade.");
+    } finally {
+      setBoosting(false);
     }
   }
 
@@ -1012,6 +1038,42 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
                 onChange={(e) => setIsPublic(e.target.checked)}
               />
             </label>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                padding: "12px 14px",
+                borderRadius: 10,
+                background: "rgba(168,85,247,0.08)",
+                border: "1px solid rgba(168,85,247,0.28)",
+              }}
+            >
+              <div style={{ display: "grid", gap: 2 }}>
+                <div style={{ fontWeight: 800, fontSize: 13, color: "#e9d5ff" }}>
+                  ⚡ Impulsos da comunidade · {boostCount} {boostLevel >= 2 ? "(Nível 2)" : boostLevel >= 1 ? "(Nível 1)" : "(Sem nível)"}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  Nível 1 (2 boosts): ícone animado · Nível 2 (5 boosts): banner animado
+                </div>
+              </div>
+              <button
+                type="button"
+                className="pill-btn"
+                disabled={boosting || server?.source !== "supabase"}
+                onClick={handleBoostServer}
+                style={{
+                  borderColor: "rgba(168,85,247,0.45)",
+                  color: "#e9d5ff",
+                  background: "rgba(168,85,247,0.18)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {boosting ? "Impulsionando..." : "⚡ Impulsionar"}
+              </button>
+            </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" className="pill-btn" onClick={onClose}>
