@@ -4,7 +4,7 @@ function listen(channel,callback){
   ipcRenderer.on(channel,handler)
   return ()=>ipcRenderer.removeListener(channel,handler)
 }
-if(process.isMainFrame && location.origin==='https://gaio-three.vercel.app'){
+if(process.isMainFrame && location.origin==='https://gaio.app'){
   contextBridge.exposeInMainWorld('gaioDesktop',{
     onMute:fn=>listen('mute',fn),
     onInvite:fn=>{

@@ -1,6 +1,6 @@
 "use client";
 
-import Mascots from "./Mascots";
+import Mascots, { HomeMascot } from "./Mascots";
 import DesktopDownloads from "./DesktopDownloads";
 import { useState } from "react";
 import {
@@ -14,7 +14,6 @@ import {
   MessageSquare,
   Paperclip,
   X,
-  Sparkles,
   Volume2,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -30,6 +29,7 @@ export async function hashPassword(password) {
 }
 
 export default function LandingPage({ accounts = [], onAuthSuccess }) {
+  const [menuOpen,setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("signup"); // "signup" | "login"
   const [name, setName] = useState("");
@@ -199,7 +199,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
   }
 
   return (
-    <div
+    <div className="gaio-landing"
       style={{
         minHeight: "100vh",
         height: "100vh",
@@ -222,24 +222,13 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 900, fontSize: 20 }}>
-          <span
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
-              background: "linear-gradient(135deg, #00D26A 0%, #FFD60A 55%, #1D7BFF 100%)",
-              color: "#091015",
-              display: "grid",
-              placeItems: "center",
-              fontWeight: 900,
-            }}
-          >
-            G
-          </span>
+          <span className="landing-gaio-icon"><HomeMascot /></span>
           <span>Gaio</span>
         </div>
 
-        <nav
+        <button className="gaio-menu" aria-expanded={menuOpen} aria-controls="gaio-links"
+          onClick={()=>setMenuOpen(v=>!v)}>{menuOpen ? "Fechar" : "Menu"}</button>
+        <nav id="gaio-links" data-open={menuOpen} onClick={()=>setMenuOpen(false)}
           style={{
             display: "flex",
             alignItems: "center",
@@ -310,7 +299,13 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
                 marginBottom: 18,
               }}
             >
-              <Sparkles size={13} color="#FFD60A" /> Feito no Brasil • Leve e em tempo real
+              <svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14" style={{flexShrink:0}}>
+                <rect width="20" height="14" rx="2.5" fill="#009C4B"/>
+                <path d="M1.6 7 10 1.2 18.4 7 10 12.8Z" fill="#FFDF00"/>
+                <circle cx="10" cy="7" r="3.6" fill="#163C98"/>
+                <path d="M6.6 6.1Q10 5.8 13.2 8.4" stroke="white" strokeWidth=".85" fill="none"/>
+              </svg>
+              Feito no Brasil • Leve e em tempo real
             </div>
 
             <h1
@@ -368,20 +363,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
                 gap: 10,
               }}
             >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 11,
-                  background: "linear-gradient(135deg, #00D26A, #FFD60A, #1D7BFF)",
-                  color: "#091015",
-                  fontWeight: 900,
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                G
-              </div>
+              <span className="landing-gaio-icon"><HomeMascot /></span>
               <div style={{ width: 34, height: 34, borderRadius: 11, background: "#00D26A", color: "#081013", fontWeight: 800, fontSize: 12, display: "grid", placeItems: "center" }}>
                 GB
               </div>
@@ -461,8 +443,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
 
         </div>
 
-        {/* 2 CTAs grandes estilo Discord */}
-        <div
+        <div className="gaio-actions"
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -522,7 +503,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
           margin: "0 auto",
           padding: "24px 28px 80px",
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
           gap: 18,
         }}
       >
@@ -604,7 +585,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             borderRadius: 24,
             padding: "36px 36px",
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
             gap: 36,
             alignItems: "center",
           }}
@@ -674,7 +655,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             borderRadius: 24,
             padding: "36px 36px",
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
             gap: 36,
             alignItems: "center",
           }}

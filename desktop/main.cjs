@@ -1,6 +1,6 @@
 const {app,BrowserWindow,Menu,Tray,nativeImage,globalShortcut,ipcMain,Notification,shell,desktopCapturer,dialog,systemPreferences}=require('electron')
 const path=require('node:path')
-const origin='https://gaio-three.vercel.app'
+const origin='https://gaio.app'
 const mac=process.platform==='darwin'
 let win,tray,quitting=false,pending,ready=false,count=0,last=0
 function show(){

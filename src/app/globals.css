@@ -1377,3 +1377,40 @@ button {
 @media (prefers-reduced-motion:reduce) {
   .gaio-pals .gaio-pal, .gaio-pals .gaio-pal * { animation:none; transition:none; transform:none !important; }
 }
+
+.landing-gaio-icon { display:block; flex:none; width:34px; height:34px; }
+.landing-gaio-icon .home-pal { width:100%; height:100%; padding:0; align-items:center; }
+.landing-gaio-icon .gaio-pal { width:42px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .landing-gaio-icon:hover .gaio-pal { animation:home-jump .52s ease-out; }
+}
+.gaio-menu { display:none; }
+.gaio-landing { height:100dvh !important; min-height:0 !important; }
+@media(max-width:800px) {
+  .gaio-landing > header { flex-wrap:wrap; gap:8px !important; padding:14px 16px !important; }
+  .gaio-menu { display:block; margin-left:auto; padding:0 12px; background:#ffffff12; color:white; border:1px solid #ffffff30; border-radius:24px; }
+  .gaio-landing header button { min-height:44px; }
+  #gaio-links { order:3; width:100%; flex-wrap:wrap; gap:0 !important; padding-top:8px; }
+  #gaio-links[data-open=false] { display:none !important; }
+  #gaio-links a { width:50%; padding:14px 4px; text-align:center; }
+  .gaio-landing > main { padding:24px 16px 32px !important; display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  .gaio-hero-grid { display:contents !important; }
+  .gaio-hero-grid > :first-child { text-align:center; }
+  .gaio-hero-grid h1 { font-size:clamp(27px,8vw,44px) !important; text-wrap:balance; }
+  .gaio-hero-grid p { font-size:16px !important; margin-bottom:0 !important; }
+  .gaio-actions { grid-row:2; gap:10px !important; margin:0 !important; }
+  .gaio-actions button { justify-content:center; width:min(100%,380px); padding:15px 8px !important; }
+  .gaio-landing main > section { grid-row:4; padding:8px 0 !important; }
+  .gaio-landing main > section a { width:min(100%,330px); }
+  .gaio-landing > section { padding:12px 16px 28px !important; grid-template-columns:minmax(0,1fr) !important; gap:16px !important; }
+  .gaio-landing > section > div { padding:24px 16px !important; gap:20px !important; }
+  .gaio-landing > section > div h2 { font-size:24px !important; }
+  .gaio-landing .auth-card { max-height:calc(100dvh - 32px); overflow:auto; padding:18px !important; }
+  .gaio-landing .auth-card input { font-size:16px; }
+}
+@media(max-width:560px) {
+  .gaio-preview > div:last-child { grid-template-columns:48px minmax(0,1fr) !important; min-height:260px !important; }
+  .gaio-preview > div:last-child > :nth-child(2) { display:none; }
+  .gaio-preview > div:last-child > :last-child { padding:10px !important; overflow-wrap:anywhere; }
+  .gaio-landing footer a { padding:6px 0; }
+}
