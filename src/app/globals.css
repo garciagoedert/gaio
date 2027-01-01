@@ -1428,3 +1428,36 @@ button {
 @media(max-width:560px) {
   .gaio-landing footer a { padding:6px 0; }
 }
+
+/* Molduras estáticas e animadas de Avatar & Banner (CSS puro) */
+@keyframes gaio-frame-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes gaio-pulse-violet {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(168,85,247,0.85), 0 0 12px rgba(168,85,247,0.55); }
+  50% { box-shadow: 0 0 0 3px rgba(216,180,254,1), 0 0 22px rgba(168,85,247,0.85); }
+}
+@keyframes gaio-banner-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.gaio-frame-moldura-esmeralda { box-shadow: 0 0 0 2.5px #00d26a, 0 0 12px rgba(0,210,106,0.35); }
+.gaio-frame-moldura-dourada { box-shadow: 0 0 0 2.5px #ffd60a, 0 0 12px rgba(255,214,10,0.35); }
+.gaio-frame-moldura-neon-azul { box-shadow: 0 0 0 2.5px #38bdf8, 0 0 14px rgba(56,189,248,0.55); }
+.gaio-frame-moldura-pulso-roxo { animation: gaio-pulse-violet 2.4s ease-in-out infinite; }
+.gaio-frame-moldura-aurora-animada {
+  position: relative;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(#1d7bff, #00d26a, #a855f7, #38bdf8, #1d7bff);
+}
+.gaio-banner-neon-estatico {
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 0 18px rgba(56,189,248,0.35);
+}
+.gaio-banner-aurora-shimmer {
+  border: 2px solid rgba(56,189,248,0.65) !important;
+  background-size: 250% 250% !important;
+  animation: gaio-banner-shimmer 6s ease infinite;
+}
