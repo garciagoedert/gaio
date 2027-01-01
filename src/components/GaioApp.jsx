@@ -684,18 +684,19 @@ export default function GaioApp() {
               <div className="cat-group">
                 <div className="cat-label"><span>PERFIL</span></div>
                 {[
-                  { id: "xp", label: "XP & Conquistas" },
-                  { id: "invites", label: "Meus Convites" },
-                  { id: "shop", label: "Lojinha de XP" },
-                  { id: "profile", label: "Perfil & Aparência" },
-                  { id: "account", label: "Conta & Gaio Plus" },
-                ].map((item) => (
-                  <div key={item.id} className="channel-row">
+                  { id: "xp", label: "XP & Conquistas", Icon: Sparkles },
+                  { id: "invites", label: "Meus Convites", Icon: Mail },
+                  { id: "shop", label: "Lojinha de XP", Icon: Compass },
+                  { id: "profile", label: "Perfil & Aparência", Icon: Settings },
+                  { id: "account", label: "Conta & Gaio Plus", Icon: Shield },
+                ].map(({ id, label, Icon }) => (
+                  <div key={id} className="channel-row">
                     <button
-                      className={`channel-btn ${profileSection === item.id ? "active" : ""}`}
-                      onClick={() => setProfileSection(item.id)}
+                      className={`channel-item ${profileSection === id ? "active" : ""}`}
+                      onClick={() => setProfileSection(id)}
                     >
-                      <span className="channel-name">{item.label}</span>
+                      <Icon size={15} />
+                      <span>{label}</span>
                     </button>
                   </div>
                 ))}
