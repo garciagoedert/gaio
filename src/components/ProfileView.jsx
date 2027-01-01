@@ -429,7 +429,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   <Mascots hero />
                 </div>
                 <div style={{ padding: "10px 16px", borderRadius: 999, background: "rgba(255,214,10,0.16)", border: "1px solid rgba(255,214,10,0.35)", color: "#ffd60a", fontWeight: 900, fontSize: 14, whiteSpace: "nowrap" }}>
-                  {user?.isPlatformAdmin || user?.is_platform_admin ? "∞ XP" : `${xpBalance} XP`}
+                  {isAdmin ? "∞ XP" : `${xpBalance} XP`}
                 </div>
               </div>
             </div>
@@ -469,7 +469,6 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   );
                 })
                 .map((item) => {
-                const isAdmin = Boolean(user?.isPlatformAdmin || user?.is_platform_admin);
                 const canAfford = isAdmin || xpBalance >= item.cost_xp;
                 const isAvatarFrame = item.category === "moldura";
                 const isBannerFrame = item.category === "banner";
