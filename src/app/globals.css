@@ -1330,7 +1330,24 @@ button {
 }
 
 .gaio-hero-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); }
-.gaio-preview { min-width:0; }
+.gaio-preview { min-width:0; container-type:inline-size; }
+.gaio-preview .preview-layout {
+  grid-template-columns:52px 156px minmax(0,1fr);
+  grid-template-areas:"rail channels chat";
+  min-height:330px;
+}
+.preview-rail { grid-area:rail; }
+.preview-channels { grid-area:channels; display:grid; }
+.preview-chat { grid-area:chat; min-width:0; padding:14px; }
+@container (max-width: 480px) {
+  .gaio-preview .preview-layout {
+    grid-template-columns:48px minmax(0,1fr);
+    grid-template-areas:"rail chat";
+    min-height:260px;
+  }
+  .preview-channels { display:none; }
+  .preview-chat { padding:10px; }
+}
 .gaio-pals {
   display:flex; align-items:flex-end; justify-content:center;
   width:100%; gap:clamp(2px,1vw,14px); padding-top:12px;
@@ -1409,8 +1426,5 @@ button {
   .gaio-landing .auth-card input { font-size:16px; }
 }
 @media(max-width:560px) {
-  .gaio-preview > div:last-child { grid-template-columns:48px minmax(0,1fr) !important; min-height:260px !important; }
-  .gaio-preview > div:last-child > :nth-child(2) { display:none; }
-  .gaio-preview > div:last-child > :last-child { padding:10px !important; overflow-wrap:anywhere; }
   .gaio-landing footer a { padding:6px 0; }
 }

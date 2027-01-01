@@ -338,7 +338,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
 
           <div className="gaio-preview">
           <Mascots hero />
-          <div
+          <div className="preview-layout"
             aria-hidden="true"
             style={{
               position: "relative",
@@ -348,12 +348,10 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
               boxShadow: "0 30px 90px rgba(0,0,0,0.55)",
               overflow: "hidden",
               display: "grid",
-              gridTemplateColumns: "52px 156px minmax(0, 1fr)",
-              minHeight: 330,
             }}
           >
             {/* Rail */}
-            <div
+            <div className="preview-rail"
               style={{
                 background: "#0b0e1c",
                 padding: "12px 0",
@@ -376,7 +374,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             </div>
 
             {/* Sidebar */}
-            <div style={{ background: "#141a31", padding: 12, display: "grid", alignContent: "start", gap: 14 }}>
+            <div className="preview-channels" style={{ background: "#141a31", padding: 12, alignContent: "start", gap: 14 }}>
               <div style={{ fontWeight: 800, fontSize: 13 }}>Gaio Brasil</div>
               <div style={{ display: "grid", gap: 4 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.55 }}>COMUNIDADE</div>
@@ -396,7 +394,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             </div>
 
             {/* Main chat mockup */}
-            <div style={{ padding: 14, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+            <div className="preview-chat" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
               <div style={{ display: "grid", gap: 12 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, paddingBottom: 8, borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 6 }}>
                   <Hash size={14} opacity={0.7} /> geral
