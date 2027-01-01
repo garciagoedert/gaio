@@ -1329,62 +1329,51 @@ button {
   }
 }
 
-/* Mascotes animados do Gaio ("Gaiolos") */
-@keyframes gaioFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-9px); }
+.gaio-hero-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); }
+.gaio-preview { min-width:0; }
+.gaio-pals {
+  display:flex; align-items:flex-end; justify-content:center;
+  width:100%; gap:clamp(2px,1vw,14px); padding-top:12px;
 }
-
-@keyframes gaioTilt {
-  0%, 100% { transform: rotate(-4deg) translateY(0px); }
-  50% { transform: rotate(4deg) translateY(-5px); }
+.gaio-pal {
+  width:min(17%,95px); aspect-ratio:1; display:block;
+  transition:transform .28s cubic-bezier(.2,.8,.3,1.5);
 }
-
-@keyframes gaioBounce {
-  0%, 100% { transform: translateY(0px) scaleY(1); }
-  45% { transform: translateY(-10px) scaleY(1.04); }
-  85% { transform: translateY(2px) scaleY(0.95); }
+.hero-pals { justify-content:flex-end; padding-right:6%; gap:0; margin-bottom:-10px; }
+.hero-pals .gaio-pal { width:clamp(52px,6vw,78px); }
+.gaio-pal svg {
+  display:block; width:100%; overflow:visible;
+  filter:drop-shadow(0 4px 4px #040b293d);
+  transform-origin:50% 90%;
+  animation:pal-rock 5s ease-in-out infinite;
 }
-
-@keyframes gaioWiggle {
-  0%, 100% { transform: translateX(0px) rotate(0deg); }
-  25% { transform: translateX(-3px) rotate(-3deg); }
-  75% { transform: translateX(3px) rotate(3deg); }
+.pal-blink { transform-box:fill-box; transform-origin:center; filter:drop-shadow(0 2px 1.6px #00134080); animation:pal-blink 4.4s infinite; }
+.gaio-pal.blue .pal-gaze { transform:translate(var(--gx,0),var(--gy,0)); transition:transform .13s ease-out; }
+.gaio-pal.violet svg { animation-name:pal-hop; animation-duration:3.7s; }
+.gaio-pal.violet .pal-blink { animation:pal-double 5.3s infinite; }
+.gaio-pal.mint svg { animation-name:pal-roll; animation-duration:6s; }
+.gaio-pal.mint .pal-blink { animation-duration:3.8s; animation-delay:-2s; }
+.gaio-pal.amber svg { animation-name:pal-sway; animation-duration:4s; }
+.gaio-pal.amber .pal-gaze { animation:pal-look 5.4s infinite; }
+.gaio-pal.amber .pal-blink { animation-delay:-1s; }
+.gaio-pal.sky svg { animation-name:pal-float; animation-duration:4.8s; }
+.gaio-pal.sky .pal-blink { animation:pal-doze 6.5s infinite; }
+.hero-pals svg, .hero-pals .pal-blink { animation-delay:-1.4s; }
+@media (hover:hover) {
+  .gaio-pal:hover { transform:translateY(-7px) scale(1.12); }
+  .gaio-pal:has(+ .gaio-pal:hover) { transform:rotate(8deg); }
+  .gaio-pal:hover + .gaio-pal { transform:rotate(-8deg); }
 }
-
-@keyframes gaioBlink {
-  0%, 44%, 48%, 100% { transform: scaleY(1); }
-  46% { transform: scaleY(0.12); }
-}
-
-@keyframes gaioBlinkDouble {
-  0%, 38%, 42%, 46%, 50%, 100% { transform: scaleY(1); }
-  40%, 48% { transform: scaleY(0.12); }
-}
-
-.gaio-mascot {
-  display: inline-block;
-  animation: gaioFloat 3.2s ease-in-out infinite;
-}
-
-.gaio-mascot.tilt {
-  animation: gaioTilt 3.6s ease-in-out infinite;
-}
-
-.gaio-mascot.bounce {
-  animation: gaioBounce 2.8s ease-in-out infinite;
-}
-
-.gaio-mascot.wiggle {
-  animation: gaioWiggle 3.4s ease-in-out infinite;
-}
-
-.gaio-mascot-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: gaioBlink 4.2s ease-in-out infinite;
-}
-
-.gaio-mascot-eye.double {
-  animation: gaioBlinkDouble 5.1s ease-in-out infinite;
+@keyframes pal-rock { 0%,100%{transform:rotate(-4deg)} 50%{transform:translateY(-5%) rotate(5deg)} }
+@keyframes pal-hop { 0%,60%,91%,100%{transform:none} 66%,85%{transform:scale(1.07,.9)} 75%{transform:translateY(-20%) scale(.96,1.06)} }
+@keyframes pal-roll { 0%,38%,100%{transform:none} 53%{transform:translateX(7%) rotate(18deg)} 67%{transform:translateX(-6%) rotate(-15deg)} 75%{transform:scale(1.1,.87)} 82%{transform:scale(.93,1.12)} }
+@keyframes pal-sway { 0%,100%{transform:rotate(6deg)} 50%{transform:rotate(-7deg)} }
+@keyframes pal-look { 0%,30%,100%{transform:none} 36%,54%{transform:translateX(-5px)} 60%,84%{transform:translateX(5px)} }
+@keyframes pal-float { 0%,100%{transform:translateY(-2%)} 50%{transform:translateY(-16%) rotate(-4deg)} }
+@keyframes pal-blink { 0%,76%,81%,100%{transform:none} 78%{transform:scaleY(.09)} }
+@keyframes pal-double { 0%,55%,59%,62%,66%,100%{transform:none} 57%,64%{transform:scaleY(.08)} }
+@keyframes pal-doze { 0%,58%,78%,100%{transform:none} 66%,70%{transform:scaleY(.1)} }
+@media (max-width:900px) { .gaio-hero-grid { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion:reduce) {
+  .gaio-pals .gaio-pal, .gaio-pals .gaio-pal * { animation:none; transition:none; transform:none !important; }
 }
