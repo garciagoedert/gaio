@@ -366,27 +366,54 @@ export default function WebmailPage() {
           <Plus size={14} /> Novo e-mail
         </button>
 
-        <select
-          value={mailbox}
-          onChange={(e) => {
-            setMailbox(e.target.value);
-            refresh(folder, e.target.value);
-          }}
-          style={{
-            background: DARK.input,
-            border: `1px solid ${DARK.border}`,
-            borderRadius: 10,
-            padding: "7px 10px",
-            color: DARK.text,
-            fontSize: 12,
-          }}
-        >
+        <div style={{ position: "relative", display: "grid" }}>
+          <select
+            value={mailbox}
+            onChange={(e) => {
+              setMailbox(e.target.value);
+              refresh(folder, e.target.value);
+            }}
+            style={{
+              width: "100%",
+              appearance: "none",
+              WebkitAppearance: "none",
+              background: DARK.input,
+              border: `1px solid ${DARK.border}`,
+              borderRadius: 10,
+              padding: "8px 32px 8px 12px",
+              color: DARK.text,
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
           {MAILBOXES.map((mb) => (
             <option key={mb} value={mb}>
               {mb === "all" ? "Todas as caixas" : mb}
             </option>
           ))}
-        </select>
+          </select>
+          <svg
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{
+              position: "absolute",
+              right: 11,
+              top: "50%",
+              transform: "translateY(-50%)",
+              pointerEvents: "none",
+              color: DARK.muted,
+            }}
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+        </div>
 
         <nav style={{ display: "grid", gap: 4 }}>
           {FOLDERS.map((f) => {
