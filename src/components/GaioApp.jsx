@@ -1609,6 +1609,9 @@ export default function GaioApp() {
                     ...(patch.bannerUrl !== undefined ? { bannerUrl: patch.bannerUrl } : {}),
                     ...(patch.description !== undefined ? { description: patch.description } : {}),
                     ...(patch.roles !== undefined ? { roles: patch.roles } : {}),
+                    ...(patch.category !== undefined ? { category: patch.category } : {}),
+                    ...(patch.boostCount !== undefined ? { boostCount: patch.boostCount } : {}),
+                    ...(patch.boostLevel !== undefined ? { boostLevel: patch.boostLevel } : {}),
                     ...(patch.isPublic !== undefined
                       ? { isPublic: patch.isPublic, badge: patch.isPublic ? "PÚBLICA" : "PRIVADA" }
                       : {}),
