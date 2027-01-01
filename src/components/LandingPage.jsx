@@ -582,6 +582,186 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
         </article>
       </section>
 
+      {/* Seções alternadas estilo Discord */}
+      <section
+        style={{
+          maxWidth: 1120,
+          margin: "0 auto",
+          padding: "20px 28px 64px",
+          display: "grid",
+          gap: 32,
+        }}
+      >
+        <div
+          style={{
+            background: "rgba(255,255,255,0.05)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: 24,
+            padding: "36px 36px",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: 36,
+            alignItems: "center",
+          }}
+        >
+          <div
+            style={{
+              background: "#12172a",
+              borderRadius: 18,
+              padding: 20,
+              border: "1px solid rgba(255,255,255,0.1)",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 12,
+            }}
+          >
+            {[
+              { name: "Paulo", bg: "linear-gradient(135deg, #042f1a, #00d26a44)", color: "#00D26A", init: "PA", live: true },
+              { name: "Alefy", bg: "linear-gradient(135deg, #140a24, #a855f744)", color: "#A855F7", init: "AL", live: false },
+            ].map((p) => (
+              <div
+                key={p.name}
+                style={{
+                  borderRadius: 12,
+                  padding: "24px 12px",
+                  background: p.bg,
+                  border: p.live ? "2px solid #00D26A" : "1px solid rgba(255,255,255,0.1)",
+                  display: "grid",
+                  placeItems: "center",
+                  gap: 8,
+                }}
+              >
+                <div
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: "50%",
+                    background: p.color,
+                    color: "#081013",
+                    fontWeight: 900,
+                    display: "grid",
+                    placeItems: "center",
+                  }}
+                >
+                  {p.init}
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 700 }}>{p.name}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#00D26A", letterSpacing: "0.08em" }}>
+              VOZ &amp; VÍDEO EM TEMPO REAL
+            </div>
+            <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900, lineHeight: 1.1 }}>
+              Entre na call em um clique, com ou sem câmera
+            </h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,0.78)" }}>
+              Baixa latência com LiveKit Cloud, indicador de quem está falando e fundos pré-definidos para quem prefere ficar só na voz.
+            </p>
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "rgba(255,255,255,0.05)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: 24,
+            padding: "36px 36px",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: 36,
+            alignItems: "center",
+          }}
+        >
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#FFD60A", letterSpacing: "0.08em" }}>
+              CARGOS &amp; EXPLORAR
+            </div>
+            <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900, lineHeight: 1.1 }}>
+              Sua comunidade com a sua cara e regras claras
+            </h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,0.78)" }}>
+              Suba ícone e banner personalizados, crie cargos coloridos com permissões de Dono e escolha se sua comunidade aparece na aba Explorar.
+            </p>
+          </div>
+          <div
+            style={{
+              background: "#12172a",
+              borderRadius: 18,
+              padding: 20,
+              border: "1px solid rgba(255,255,255,0.1)",
+              display: "grid",
+              gap: 10,
+            }}
+          >
+            {[
+              { role: "Dono", color: "#FFD60A", desc: "Controle total da comunidade" },
+              { role: "Moderador", color: "#00D26A", desc: "Gerencia canais e convites" },
+              { role: "Membro", color: "#60A5FA", desc: "Chat, voz e mídia liberados" },
+            ].map((r) => (
+              <div
+                key={r.role}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "10px 14px",
+                  borderRadius: 12,
+                  background: "rgba(255,255,255,0.04)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: r.color }} />
+                  <span style={{ fontWeight: 800, fontSize: 13 }}>{r.role}</span>
+                </div>
+                <span style={{ fontSize: 12, opacity: 0.65 }}>{r.desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* CTA final */}
+        <div
+          style={{
+            borderRadius: 24,
+            padding: "48px 28px",
+            textAlign: "center",
+            background: "linear-gradient(135deg, rgba(88,101,242,0.32) 0%, rgba(0,210,106,0.18) 100%)",
+            border: "1px solid rgba(255,255,255,0.14)",
+            display: "grid",
+            gap: 16,
+            justifyItems: "center",
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: "clamp(26px, 3.5vw, 40px)", fontWeight: 900, textTransform: "uppercase" }}>
+            Pronto para reunir sua galera?
+          </h2>
+          <p style={{ margin: 0, maxWidth: 480, fontSize: 15, color: "rgba(255,255,255,0.8)" }}>
+            Crie sua conta em segundos — grátis, leve e sem anúncios.
+          </p>
+          <button
+            onClick={() => openAuth("signup")}
+            style={{
+              background: "#ffffff",
+              color: "#111827",
+              border: "none",
+              borderRadius: 14,
+              padding: "14px 30px",
+              fontSize: 15,
+              fontWeight: 800,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            Criar conta grátis <ArrowRight size={17} />
+          </button>
+        </div>
+      </section>
+
       <footer
         style={{
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -611,42 +791,86 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
               background: "#12172a",
               color: "#fff",
               border: "1px solid rgba(255,255,255,0.14)",
+              padding: "22px 24px 24px",
             }}
           >
-            <button
-              type="button"
-              onClick={() => setAuthOpen(false)}
-              aria-label="Fechar"
+            <div
               style={{
-                position: "absolute",
-                top: 14,
-                right: 14,
-                background: "transparent",
-                border: "none",
-                color: "rgba(255,255,255,0.7)",
-                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: 16,
               }}
             >
-              <X size={18} />
-            </button>
-
-            <div className="auth-tabs" style={{ marginTop: 8 }}>
+              <span style={{ fontSize: 17, fontWeight: 800 }}>
+                {mode === "signup" ? "Criar conta no Gaio" : "Entrar no Gaio"}
+              </span>
               <button
                 type="button"
-                className={`auth-tab ${mode === "signup" ? "active" : ""}`}
+                onClick={() => setAuthOpen(false)}
+                aria-label="Fechar"
+                style={{
+                  background: "rgba(255,255,255,0.08)",
+                  border: "none",
+                  borderRadius: 8,
+                  width: 32,
+                  height: 32,
+                  display: "grid",
+                  placeItems: "center",
+                  color: "rgba(255,255,255,0.8)",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 8,
+                padding: 4,
+                borderRadius: 12,
+                background: "#0b0e1c",
+                border: "1px solid rgba(255,255,255,0.1)",
+                marginBottom: 16,
+              }}
+            >
+              <button
+                type="button"
                 onClick={() => {
                   setMode("signup");
                   setError("");
+                }}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: 9,
+                  border: "none",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: mode === "signup" ? "#5865F2" : "transparent",
+                  color: mode === "signup" ? "#fff" : "rgba(255,255,255,0.68)",
                 }}
               >
                 Criar conta
               </button>
               <button
                 type="button"
-                className={`auth-tab ${mode === "login" ? "active" : ""}`}
                 onClick={() => {
                   setMode("login");
                   setError("");
+                }}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: 9,
+                  border: "none",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: mode === "login" ? "#5865F2" : "transparent",
+                  color: mode === "login" ? "#fff" : "rgba(255,255,255,0.68)",
                 }}
               >
                 Entrar
