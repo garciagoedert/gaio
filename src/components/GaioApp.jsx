@@ -22,6 +22,9 @@ import {
   UserPlus,
   Check,
   LogOut,
+  Compass,
+  Settings,
+  Mail,
 } from "lucide-react";
 import {
   INITIAL_SERVERS,
@@ -30,7 +33,17 @@ import {
   INITIAL_VOICE_STATE,
 } from "../lib/mockData";
 import LandingPage from "./LandingPage";
+import { ExploreModal, InviteModal, ServerSettingsModal } from "./ExploreModal";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import {
+  loadMyServers,
+  createSupabaseServer,
+  createSupabaseChannel,
+  loadChannelMessages,
+  sendSupabaseMessage,
+  deleteSupabaseMessage,
+  loadMyInvites,
+} from "../lib/gaioApi";
 
 const STORAGE_KEY = "gaio_state_v2";
 const BR_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#4ADE80", "#60A5FA", "#F97316"];
@@ -88,7 +101,8 @@ export default function GaioApp() {
   const rafRef = useRef(null);
 
   // Modais
-  const [modal, setModal] = useState(null); // "server" | "channel" | "users" | null
+  const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "explore" | "invite" | "settings" | null
+  const [pendingInvitesCount, setPendingInvitesCount] = useState(0);
   const [newServerName, setNewServerName] = useState("");
   const [newServerAccent, setNewServerAccent] = useState("#00D26A");
 
@@ -339,10 +353,109 @@ export default function GaioApp() {
     if (first) setActiveChannelId(first.id);
   }
 
-  function handleCreateServer(e) {
+  async function refreshSupabaseServers(userId, focusServerId = null) {
+    if (!isSupabaseConfigured || !supabase || !userId) return;
+    try {
+      const remote = await loadMyServers(userId);
+      if (remote.length > 0) {
+        const mapped = remote.map((s) => ({
+          id: s.id,
+          name: s.name,
+          initials: s.short || makeInitials(s.name),
+          badge: s.isPublic ? "PÚBLICA" : "PRIVADA",
+          accent: s.accent || "#00D26A",
+          ownerId: s.ownerId,
+          isPublic: s.isPublic,
+          description: s.description || "",
+          inviteCode: s.inviteCode || "",
+          source: "supabase",
+          channels: s.channels.length
+            ? s.channels
+            : [{ id: `c-empty-${s.id}`, category: "COMUNIDADE", name: "geral", type: "text", topic: "" }],
+        }));
+        setServers((prev) => {
+          const localOnly = prev.filter((p) => p.source !== "supabase");
+          return [...mapped, ...localOnly];
+        });
+        if (focusServerId) {
+          const target = mapped.find((m) => m.id === focusServerId);
+          if (target) {
+            setActiveServerId(target.id);
+            if (target.channels[0]) setActiveChannelId(target.channels[0].id);
+          }
+        }
+      }
+      const invs = await loadMyInvites(userId);
+      setPendingInvitesCount(invs.length);
+    } catch {
+      // Mantém estado local em caso de erro de rede
+    }
+  }
+
+  // Sincronizar servidores e convites quando o usuário autentica no Supabase
+  useEffect(() => {
+    if (!currentUser || !isSupabaseConfigured || !supabase) return;
+    if (String(currentUser.id).includes("-")) {
+      refreshSupabaseServers(currentUser.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
+
+  // Carregar mensagens do canal ativo quando for canal do Supabase
+  useEffect(() => {
+    if (!activeChannel?.id || !isSupabaseConfigured || !supabase) return;
+    if (activeServer?.source !== "supabase") return;
+    if (!String(activeChannel.id).includes("-") || activeChannel.id.startsWith("c-")) return;
+    loadChannelMessages(activeChannel.id).then((msgs) => {
+      if (!msgs) return;
+      setMessagesByChannel((prev) => ({
+        ...prev,
+        [activeChannel.id]: msgs.map((m) => ({
+          id: m.id,
+          authorId: m.authorId,
+          text: m.content,
+          time: m.timestamp,
+          authorName: m.authorName,
+        })),
+      }));
+    });
+  }, [activeChannel?.id, activeServer?.source]);
+
+  async function handleCreateServer(e) {
     e.preventDefault();
     const name = newServerName.trim();
     if (!name) return;
+    if (isSupabaseConfigured && supabase && currentUser?.id && String(currentUser.id).includes("-")) {
+      try {
+        const created = await createSupabaseServer({
+          name,
+          accent: newServerAccent,
+          ownerId: currentUser.id,
+          isPublic: false,
+        });
+        const srv = {
+          id: created.id,
+          name: created.name,
+          initials: created.short || makeInitials(created.name),
+          badge: "PRIVADA",
+          accent: created.accent,
+          ownerId: created.ownerId,
+          isPublic: created.isPublic,
+          description: created.description || "",
+          inviteCode: created.inviteCode || "",
+          source: "supabase",
+          channels: created.channels,
+        };
+        setServers((prev) => [srv, ...prev]);
+        setActiveServerId(srv.id);
+        if (srv.channels[0]) setActiveChannelId(srv.channels[0].id);
+        setNewServerName("");
+        setModal(null);
+        return;
+      } catch (err) {
+        setMediaError(err?.message || "Não foi possível salvar a comunidade no servidor.");
+      }
+    }
     const newId = `srv-${Date.now()}`;
     const chTextId = `c-geral-${Date.now()}`;
     const chVoiceId = `v-call-${Date.now()}`;
@@ -350,7 +463,7 @@ export default function GaioApp() {
       id: newId,
       name,
       initials: makeInitials(name),
-      badge: "NOVO",
+      badge: "LOCAL",
       accent: newServerAccent,
       channels: [
         { id: chTextId, category: "COMUNIDADE", name: "geral", type: "text", topic: `Bem-vindo ao grupo ${name}.` },
@@ -364,7 +477,7 @@ export default function GaioApp() {
     setModal(null);
   }
 
-  function handleCreateChannel(e) {
+  async function handleCreateChannel(e) {
     e.preventDefault();
     const rawName = newChannelName.trim();
     if (!rawName) return;
@@ -372,13 +485,26 @@ export default function GaioApp() {
       newChannelType === "text"
         ? rawName.toLowerCase().replace(/\s+/g, "-")
         : rawName;
-    const ch = {
+    let ch = {
       id: `${newChannelType === "text" ? "c" : "v"}-${Date.now()}`,
       category: newChannelCategory.trim().toUpperCase() || "GERAL",
       name: formatted,
       type: newChannelType,
       topic: newChannelTopic.trim() || `Canal de ${newChannelType === "text" ? "texto" : "voz"} criado em ${activeServer.name}.`,
     };
+    if (isSupabaseConfigured && supabase && activeServer?.source === "supabase") {
+      try {
+        ch = await createSupabaseChannel({
+          serverId: activeServer.id,
+          category: ch.category,
+          name: ch.name,
+          type: ch.type,
+          topic: ch.topic,
+        });
+      } catch (err) {
+        setMediaError(err?.message || "Erro ao criar canal no servidor.");
+      }
+    }
     setServers((prev) =>
       prev.map((s) =>
         s.id === activeServer.id
@@ -492,14 +618,34 @@ export default function GaioApp() {
     setMediaError("");
   }
 
-  function handleSendMessage(e) {
+  async function handleSendMessage(e) {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
     const now = new Date();
     const time = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    let msgId = `m-${Date.now()}`;
+    setDraft("");
+    if (
+      isSupabaseConfigured &&
+      supabase &&
+      activeServer?.source === "supabase" &&
+      currentUser?.id &&
+      !activeChannel.id.startsWith("c-")
+    ) {
+      try {
+        const saved = await sendSupabaseMessage({
+          channelId: activeChannel.id,
+          authorId: currentUser.id,
+          content: text,
+        });
+        if (saved?.id) msgId = saved.id;
+      } catch (err) {
+        setMediaError(err?.message || "Erro ao enviar mensagem.");
+      }
+    }
     const msg = {
-      id: `m-${Date.now()}`,
+      id: msgId,
       authorId: currentUser.id,
       text,
       time,
@@ -508,14 +654,16 @@ export default function GaioApp() {
       ...prev,
       [activeChannel.id]: [...(prev[activeChannel.id] || []), msg],
     }));
-    setDraft("");
   }
 
-  function handleDeleteMessage(msgId) {
+  async function handleDeleteMessage(msgId) {
     setMessagesByChannel((prev) => ({
       ...prev,
       [activeChannel.id]: (prev[activeChannel.id] || []).filter((m) => m.id !== msgId),
     }));
+    if (isSupabaseConfigured && supabase && activeServer?.source === "supabase" && !String(msgId).startsWith("m-")) {
+      await deleteSupabaseMessage(msgId).catch(() => {});
+    }
   }
 
   function renderChannelIcon(type) {
@@ -568,13 +716,32 @@ export default function GaioApp() {
         >
           <Plus size={20} strokeWidth={2.4} />
         </button>
+
+        <button
+          className="server-btn server-add"
+          title="Explorar comunidades públicas"
+          onClick={() => setModal("explore")}
+        >
+          <Compass size={20} strokeWidth={2.2} />
+        </button>
       </aside>
 
       {/* Sidebar de Canais */}
       <aside className="channel-sidebar" aria-label="Canais">
         <div className="server-header">
           <span className="server-title">{activeServer.name}</span>
-          <span className="server-badge">{activeServer.badge}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span className="server-badge">{activeServer.badge}</span>
+            {activeServer.source === "supabase" && (
+              <button
+                className="cat-add-btn"
+                title="Configurações da comunidade"
+                onClick={() => setModal("settings")}
+              >
+                <Settings size={14} />
+              </button>
+            )}
+          </div>
         </div>
 
         <nav className="channel-list">
@@ -737,6 +904,13 @@ export default function GaioApp() {
                 <Volume2 size={14} /> Entrar na call
               </button>
             )}
+            <button
+              className="pill-btn"
+              title="Convidar por @username ou ver convites"
+              onClick={() => setModal("invite")}
+            >
+              <Mail size={14} /> Convites{pendingInvitesCount > 0 ? ` (${pendingInvitesCount})` : ""}
+            </button>
             <button
               className="pill-btn"
               title="Criar ou trocar usuário"
@@ -1143,6 +1317,42 @@ export default function GaioApp() {
           </div>
         </div>
       )}
+
+      <ExploreModal
+        open={modal === "explore"}
+        onClose={() => setModal(null)}
+        user={currentUser}
+        joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
+        onJoined={(serverId) => refreshSupabaseServers(currentUser?.id, serverId)}
+      />
+
+      <InviteModal
+        open={modal === "invite"}
+        onClose={() => setModal(null)}
+        server={activeServer?.source === "supabase" ? activeServer : null}
+        user={currentUser}
+        onAccepted={(serverId) => refreshSupabaseServers(currentUser?.id, serverId)}
+      />
+
+      <ServerSettingsModal
+        open={modal === "settings"}
+        onClose={() => setModal(null)}
+        server={activeServer?.source === "supabase" ? activeServer : null}
+        onUpdated={(serverId, patch) => {
+          setServers((prev) =>
+            prev.map((s) =>
+              s.id === serverId
+                ? {
+                    ...s,
+                    isPublic: patch.isPublic,
+                    description: patch.description,
+                    badge: patch.isPublic ? "PÚBLICA" : "PRIVADA",
+                  }
+                : s
+            )
+          );
+        }}
+      />
     </div>
   );
 }
