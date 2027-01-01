@@ -114,6 +114,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
   const [ledger, setLedger] = useState([]);
   const [referrals, setReferrals] = useState([]);
   const [shopItems, setShopItems] = useState([]);
+  const [shopSearch, setShopSearch] = useState("");
   const [redemptions, setRedemptions] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [plan, setPlan] = useState("free");
@@ -379,11 +380,41 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
               </div>
             </div>
 
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <input
+                type="search"
+                value={shopSearch}
+                onChange={(e) => setShopSearch(e.target.value)}
+                placeholder="Buscar item na Lojinha (ex.: Plus, moldura, selo...)"
+                style={{
+                  flex: 1,
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  padding: "10px 14px",
+                  fontSize: 13,
+                  color: "var(--text-main)",
+                  outline: "none",
+                }}
+              />
+            </div>
+
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 14 }}>
               {[
                 ...shopItems,
                 ...EXTRA_CATALOG_ITEMS.filter((ex) => !shopItems.some((s) => s.slug === ex.slug)),
-              ].map((item) => {
+              ]
+                .filter((item) => {
+                  const q = shopSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    (item.title || "").toLowerCase().includes(q) ||
+                    (item.description || "").toLowerCase().includes(q) ||
+                    (item.badge_label || "").toLowerCase().includes(q) ||
+                    (item.category || "").toLowerCase().includes(q)
+                  );
+                })
+                .map((item) => {
                 const canAfford = xpBalance >= item.cost_xp;
                 const vis = SHOP_VISUALS[item.slug] || {
                   gradient: "linear-gradient(135deg, #1d7bff 0%, #0f172a 100%)",

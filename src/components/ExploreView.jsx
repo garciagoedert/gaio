@@ -156,7 +156,8 @@ export default function ExploreView({
     setBusyId(srv.id);
     setError("");
     try {
-      const res = await boostCommunity(srv.id, "xp");
+      const source = user?.isPlatformAdmin || user?.is_platform_admin ? "admin" : "xp";
+      const res = await boostCommunity(srv.id, source);
       setServers((prev) =>
         prev.map((item) =>
           item.id === srv.id

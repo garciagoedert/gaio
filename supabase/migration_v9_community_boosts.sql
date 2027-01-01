@@ -88,6 +88,16 @@ begin
 
     insert into public.community_boosts (community_id, user_id, source, xp_spent)
     values (p_community_id, v_uid, 'plus', 0);
+  elsif p_source = 'admin' then
+    if not exists (
+      select 1 from public.profiles
+      where id = v_uid and is_platform_admin = true
+    ) then
+      raise exception 'Apenas administradores podem usar impulso infinito de admin.';
+    end if;
+
+    insert into public.community_boosts (community_id, user_id, source, xp_spent)
+    values (p_community_id, v_uid, 'admin', 0);
   else
     raise exception 'Origem de impulso inválida';
   end if;
