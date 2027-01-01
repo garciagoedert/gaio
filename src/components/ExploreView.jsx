@@ -253,9 +253,13 @@ export default function ExploreView({
       {/* Hero Banner grande estilo Discord */}
       <section
         style={{
+          position: "relative",
+          overflow: "hidden",
           padding: "46px 28px 42px",
-          background:
-            "radial-gradient(circle at 82% 20%, rgba(92,115,255,0.35), transparent 45%), linear-gradient(135deg, #27327a 0%, #1a2150 55%, #111530 100%)",
+          backgroundImage:
+            "linear-gradient(90deg, rgba(11,15,25,0.88) 0%, rgba(17,21,48,0.68) 55%, rgba(17,21,48,0.35) 100%), url('/explore-hero-bg.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
           color: "#fff",
           display: "grid",
           gap: 10,
