@@ -1,0 +1,1148 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Hash,
+  Volume2,
+  Radio,
+  Plus,
+  Mic,
+  MicOff,
+  Headphones,
+  HeadphoneOff,
+  Video,
+  VideoOff,
+  MonitorUp,
+  PhoneOff,
+  Users,
+  Send,
+  Trash2,
+  Sparkles,
+  X,
+  UserPlus,
+  Check,
+  LogOut,
+} from "lucide-react";
+import {
+  INITIAL_SERVERS,
+  INITIAL_MEMBERS,
+  INITIAL_MESSAGES,
+  INITIAL_VOICE_STATE,
+} from "../lib/mockData";
+import LandingPage from "./LandingPage";
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
+
+const STORAGE_KEY = "gaio_state_v2";
+const BR_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#4ADE80", "#60A5FA", "#F97316"];
+
+function makeInitials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "GA";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function VideoStream({ stream, mirror = false }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.srcObject = stream || null;
+    }
+  }, [stream]);
+  if (!stream) return null;
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      muted
+      className={mirror ? "mirror" : ""}
+    />
+  );
+}
+
+export default function GaioApp() {
+  const [hydrated, setHydrated] = useState(false);
+  const [servers, setServers] = useState(INITIAL_SERVERS);
+  const [members, setMembers] = useState(INITIAL_MEMBERS);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [activeServerId, setActiveServerId] = useState(INITIAL_SERVERS[0].id);
+  const [activeChannelId, setActiveChannelId] = useState("c-geral");
+  const [messagesByChannel, setMessagesByChannel] = useState(INITIAL_MESSAGES);
+  const [draft, setDraft] = useState("");
+  const [voiceState, setVoiceState] = useState(INITIAL_VOICE_STATE);
+  const [connectedVoiceId, setConnectedVoiceId] = useState(null);
+  const [muted, setMuted] = useState(false);
+  const [deafened, setDeafened] = useState(false);
+  const [videoOn, setVideoOn] = useState(false);
+  const [screenOn, setScreenOn] = useState(false);
+  const [showMembers, setShowMembers] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [mediaError, setMediaError] = useState("");
+
+  // Streams reais do navegador
+  const [cameraStream, setCameraStream] = useState(null);
+  const [screenStream, setScreenStream] = useState(null);
+  const micStreamRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const rafRef = useRef(null);
+
+  // Modais
+  const [modal, setModal] = useState(null); // "server" | "channel" | "users" | null
+  const [newServerName, setNewServerName] = useState("");
+  const [newServerAccent, setNewServerAccent] = useState("#00D26A");
+
+  const [newChannelName, setNewChannelName] = useState("");
+  const [newChannelType, setNewChannelType] = useState("text");
+  const [newChannelCategory, setNewChannelCategory] = useState("COMUNIDADE");
+  const [newChannelTopic, setNewChannelTopic] = useState("");
+
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserRole, setNewUserRole] = useState("Membro");
+  const [newUserColor, setNewUserColor] = useState("#00D26A");
+
+  // Carregar estado salvo no localStorage
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.servers) && saved.servers.length) setServers(saved.servers);
+        if (Array.isArray(saved.members)) setMembers(saved.members);
+        if (saved.currentUserId) setCurrentUserId(saved.currentUserId);
+        if (saved.messagesByChannel) setMessagesByChannel(saved.messagesByChannel);
+        if (saved.voiceState) setVoiceState(saved.voiceState);
+      }
+    } catch {
+      // Ignora erro de storage
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persistir mudanças
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          servers,
+          members,
+          currentUserId,
+          messagesByChannel,
+          voiceState,
+        })
+      );
+    } catch {
+      // Ignora quota
+    }
+  }, [hydrated, servers, members, currentUserId, messagesByChannel, voiceState]);
+
+  // Limpar streams ao desmontar
+  useEffect(() => {
+    return () => {
+      stopMicMonitor();
+      if (cameraStream) cameraStream.getTracks().forEach((t) => t.stop());
+      if (screenStream) screenStream.getTracks().forEach((t) => t.stop());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const memberMap = useMemo(() => {
+    const map = {};
+    for (const m of members) map[m.id] = m;
+    return map;
+  }, [members]);
+
+  const currentUser = currentUserId ? memberMap[currentUserId] || null : null;
+
+  function handleAuthSuccess(account) {
+    setMembers((prev) =>
+      prev.some((m) => m.id === account.id) ? prev : [...prev, account]
+    );
+    setCurrentUserId(account.id);
+  }
+
+  async function handleLogout() {
+    if (connectedVoiceId) leaveVoice();
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    setCurrentUserId(null);
+  }
+
+  const activeServer = useMemo(
+    () => servers.find((s) => s.id === activeServerId) || servers[0],
+    [servers, activeServerId]
+  );
+
+  const activeChannel = useMemo(
+    () =>
+      activeServer.channels.find((c) => c.id === activeChannelId) ||
+      activeServer.channels[0] || {
+        id: "empty",
+        name: "geral",
+        type: "text",
+        category: "COMUNIDADE",
+        topic: "",
+      },
+    [activeServer, activeChannelId]
+  );
+
+  const connectedVoiceChannel = useMemo(() => {
+    if (!connectedVoiceId) return null;
+    for (const s of servers) {
+      const ch = s.channels.find((c) => c.id === connectedVoiceId);
+      if (ch) return { ...ch, serverName: s.name };
+    }
+    return null;
+  }, [servers, connectedVoiceId]);
+
+  const groupedChannels = useMemo(() => {
+    const groups = new Map();
+    for (const ch of activeServer.channels) {
+      if (!groups.has(ch.category)) groups.set(ch.category, []);
+      groups.get(ch.category).push(ch);
+    }
+    return Array.from(groups.entries());
+  }, [activeServer]);
+
+  const currentMessages = messagesByChannel[activeChannel.id] || [];
+
+  // Funções de mídia real
+  function stopMicMonitor() {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((t) => t.stop());
+      micStreamRef.current = null;
+    }
+    setIsSpeaking(false);
+  }
+
+  async function startMicMonitor() {
+    if (micStreamRef.current) return;
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      setMediaError("Seu navegador não suporta acesso a microfone.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamRef.current = stream;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      const tick = () => {
+        if (!micStreamRef.current) return;
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = sum / data.length;
+        setIsSpeaking(avg > 18);
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      tick();
+      setMediaError("");
+    } catch {
+      setMediaError("Permissão de microfone negada ou indisponível.");
+    }
+  }
+
+  async function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    if (next) {
+      if (micStreamRef.current) {
+        micStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = false));
+      }
+      setIsSpeaking(false);
+    } else {
+      if (connectedVoiceId && !micStreamRef.current) {
+        await startMicMonitor();
+      } else if (micStreamRef.current) {
+        micStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = true));
+      }
+    }
+  }
+
+  async function toggleCamera() {
+    setMediaError("");
+    if (videoOn) {
+      if (cameraStream) cameraStream.getTracks().forEach((t) => t.stop());
+      setCameraStream(null);
+      setVideoOn(false);
+      return;
+    }
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      setMediaError("Seu navegador não suporta câmera.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        setCameraStream(null);
+        setVideoOn(false);
+      });
+      setCameraStream(stream);
+      setVideoOn(true);
+    } catch {
+      setMediaError("Permissão de câmera negada ou nenhuma câmera encontrada.");
+    }
+  }
+
+  async function toggleScreen() {
+    setMediaError("");
+    if (screenOn) {
+      if (screenStream) screenStream.getTracks().forEach((t) => t.stop());
+      setScreenStream(null);
+      setScreenOn(false);
+      return;
+    }
+    if (!navigator?.mediaDevices?.getDisplayMedia) {
+      setMediaError("Seu navegador não suporta compartilhamento de tela.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        setScreenStream(null);
+        setScreenOn(false);
+      });
+      setScreenStream(stream);
+      setScreenOn(true);
+    } catch {
+      setMediaError("Compartilhamento de tela cancelado.");
+    }
+  }
+
+  function handleSelectServer(srv) {
+    setActiveServerId(srv.id);
+    const first = srv.channels.find((c) => c.type === "text") || srv.channels[0];
+    if (first) setActiveChannelId(first.id);
+  }
+
+  function handleCreateServer(e) {
+    e.preventDefault();
+    const name = newServerName.trim();
+    if (!name) return;
+    const newId = `srv-${Date.now()}`;
+    const chTextId = `c-geral-${Date.now()}`;
+    const chVoiceId = `v-call-${Date.now()}`;
+    const srv = {
+      id: newId,
+      name,
+      initials: makeInitials(name),
+      badge: "NOVO",
+      accent: newServerAccent,
+      channels: [
+        { id: chTextId, category: "COMUNIDADE", name: "geral", type: "text", topic: `Bem-vindo ao grupo ${name}.` },
+        { id: chVoiceId, category: "CANAIS DE VOZ", name: "Call Principal", type: "voice", topic: "Voz e câmera" },
+      ],
+    };
+    setServers((prev) => [...prev, srv]);
+    setActiveServerId(newId);
+    setActiveChannelId(chTextId);
+    setNewServerName("");
+    setModal(null);
+  }
+
+  function handleCreateChannel(e) {
+    e.preventDefault();
+    const rawName = newChannelName.trim();
+    if (!rawName) return;
+    const formatted =
+      newChannelType === "text"
+        ? rawName.toLowerCase().replace(/\s+/g, "-")
+        : rawName;
+    const ch = {
+      id: `${newChannelType === "text" ? "c" : "v"}-${Date.now()}`,
+      category: newChannelCategory.trim().toUpperCase() || "GERAL",
+      name: formatted,
+      type: newChannelType,
+      topic: newChannelTopic.trim() || `Canal de ${newChannelType === "text" ? "texto" : "voz"} criado em ${activeServer.name}.`,
+    };
+    setServers((prev) =>
+      prev.map((s) =>
+        s.id === activeServer.id
+          ? { ...s, channels: [...s.channels, ch] }
+          : s
+      )
+    );
+    setActiveChannelId(ch.id);
+    if (ch.type === "voice" || ch.type === "stage") {
+      joinVoice(ch.id);
+    }
+    setNewChannelName("");
+    setNewChannelTopic("");
+    setModal(null);
+  }
+
+  function handleDeleteChannel(chId) {
+    if (activeServer.channels.length <= 1) return;
+    if (connectedVoiceId === chId) leaveVoice();
+    setServers((prev) =>
+      prev.map((s) =>
+        s.id === activeServer.id
+          ? { ...s, channels: s.channels.filter((c) => c.id !== chId) }
+          : s
+      )
+    );
+    if (activeChannelId === chId) {
+      const remaining = activeServer.channels.filter((c) => c.id !== chId);
+      if (remaining[0]) setActiveChannelId(remaining[0].id);
+    }
+  }
+
+  function handleCreateUser(e) {
+    e.preventDefault();
+    const name = newUserName.trim();
+    if (!name) return;
+    const tagNum = String(Math.floor(1000 + Math.random() * 9000));
+    const user = {
+      id: `u-${Date.now()}`,
+      name,
+      tag: `#${tagNum}`,
+      role: newUserRole,
+      roleColor: newUserColor,
+      avatarText: makeInitials(name),
+      avatarBg: newUserColor,
+      status: "online",
+    };
+    setMembers((prev) => [...prev, user]);
+    setCurrentUserId(user.id);
+    setNewUserName("");
+    setModal(null);
+  }
+
+  function handleSelectChannel(ch) {
+    setActiveChannelId(ch.id);
+    if (ch.type === "voice" || ch.type === "stage") {
+      joinVoice(ch.id);
+    }
+  }
+
+  async function joinVoice(channelId) {
+    if (connectedVoiceId === channelId) return;
+    setVoiceState((prev) => {
+      const next = { ...prev };
+      if (connectedVoiceId && next[connectedVoiceId]) {
+        next[connectedVoiceId] = next[connectedVoiceId].filter((id) => id !== currentUser.id);
+      }
+      const list = next[channelId] || [];
+      if (!list.includes(currentUser.id)) {
+        next[channelId] = [...list, currentUser.id];
+      }
+      return next;
+    });
+    setConnectedVoiceId(channelId);
+    // Solicita token JWT real do LiveKit Cloud quando configurado
+    fetch("/api/livekit/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        room: channelId,
+        identity: currentUser.id,
+        name: currentUser.name,
+      }),
+    }).catch(() => {});
+    if (!muted) {
+      await startMicMonitor();
+    }
+  }
+
+  function leaveVoice() {
+    if (!connectedVoiceId) return;
+    setVoiceState((prev) => {
+      const next = { ...prev };
+      if (next[connectedVoiceId]) {
+        next[connectedVoiceId] = next[connectedVoiceId].filter((id) => id !== currentUser.id);
+      }
+      return next;
+    });
+    setConnectedVoiceId(null);
+    stopMicMonitor();
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((t) => t.stop());
+      setCameraStream(null);
+    }
+    if (screenStream) {
+      screenStream.getTracks().forEach((t) => t.stop());
+      setScreenStream(null);
+    }
+    setVideoOn(false);
+    setScreenOn(false);
+    setMediaError("");
+  }
+
+  function handleSendMessage(e) {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    const now = new Date();
+    const time = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const msg = {
+      id: `m-${Date.now()}`,
+      authorId: currentUser.id,
+      text,
+      time,
+    };
+    setMessagesByChannel((prev) => ({
+      ...prev,
+      [activeChannel.id]: [...(prev[activeChannel.id] || []), msg],
+    }));
+    setDraft("");
+  }
+
+  function handleDeleteMessage(msgId) {
+    setMessagesByChannel((prev) => ({
+      ...prev,
+      [activeChannel.id]: (prev[activeChannel.id] || []).filter((m) => m.id !== msgId),
+    }));
+  }
+
+  function renderChannelIcon(type) {
+    if (type === "voice") return <Volume2 size={16} strokeWidth={2} />;
+    if (type === "stage") return <Radio size={16} strokeWidth={2} />;
+    return <Hash size={16} strokeWidth={2.2} />;
+  }
+
+  const isVoiceView = activeChannel.type === "voice" || activeChannel.type === "stage";
+  const stageOccupants = voiceState[activeChannel.id] || [];
+
+  if (!hydrated) {
+    return null;
+  }
+
+  if (!currentUser) {
+    return <LandingPage accounts={members} onAuthSuccess={handleAuthSuccess} />;
+  }
+
+  return (
+    <div className={`gaio-shell ${showMembers ? "" : "no-members"}`}>
+      {/* Rail de Servidores */}
+      <aside className="server-rail" aria-label="Servidores">
+        <button
+          className="brand-mark"
+          title="Gaio — Início"
+          onClick={() => handleSelectServer(servers[0])}
+        >
+          G
+        </button>
+
+        <div className="rail-divider" />
+
+        {servers.map((srv) => (
+          <button
+            key={srv.id}
+            className={`server-btn ${srv.id === activeServer.id ? "active" : ""}`}
+            style={{ "--srv-accent": srv.accent }}
+            title={srv.name}
+            onClick={() => handleSelectServer(srv)}
+          >
+            {srv.initials}
+          </button>
+        ))}
+
+        <button
+          className="server-btn server-add"
+          title="Criar servidor / grupo"
+          onClick={() => setModal("server")}
+        >
+          <Plus size={20} strokeWidth={2.4} />
+        </button>
+      </aside>
+
+      {/* Sidebar de Canais */}
+      <aside className="channel-sidebar" aria-label="Canais">
+        <div className="server-header">
+          <span className="server-title">{activeServer.name}</span>
+          <span className="server-badge">{activeServer.badge}</span>
+        </div>
+
+        <nav className="channel-list">
+          {groupedChannels.map(([category, channels]) => (
+            <div key={category} className="cat-group">
+              <div className="cat-label">
+                <span>{category}</span>
+                <button
+                  className="cat-add-btn"
+                  title={`Criar canal em ${category}`}
+                  onClick={() => {
+                    setNewChannelCategory(category);
+                    setNewChannelType(category.includes("VOZ") || category.includes("CALL") ? "voice" : "text");
+                    setModal("channel");
+                  }}
+                >
+                  <Plus size={14} strokeWidth={2.5} />
+                </button>
+              </div>
+
+              {channels.map((ch) => {
+                const isActive = ch.id === activeChannel.id;
+                const occupants = voiceState[ch.id] || [];
+                const isJoined = connectedVoiceId === ch.id;
+
+                return (
+                  <div key={ch.id}>
+                    <div className="channel-row">
+                      <button
+                        className={`channel-item ${
+                          isActive ? "active" : isJoined ? "voice-active" : ""
+                        }`}
+                        onClick={() => handleSelectChannel(ch)}
+                      >
+                        {renderChannelIcon(ch.type)}
+                        <span>{ch.name}</span>
+                        {(ch.type === "voice" || ch.type === "stage") && occupants.length > 0 && (
+                          <span className="channel-count">{occupants.length}</span>
+                        )}
+                      </button>
+                      {activeServer.channels.length > 1 && (
+                        <button
+                          className="channel-del-btn"
+                          title="Excluir canal"
+                          onClick={() => handleDeleteChannel(ch.id)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
+
+                    {(ch.type === "voice" || ch.type === "stage") && occupants.length > 0 && (
+                      <div className="voice-occupants">
+                        {occupants.map((uid) => {
+                          const member = memberMap[uid];
+                          if (!member) return null;
+                          const speaking = uid === currentUser.id ? isSpeaking && !muted : false;
+                          return (
+                            <div key={uid} className="voice-occupant">
+                              <span
+                                className={`mini-avatar ${speaking ? "speaking" : ""}`}
+                                style={{ background: member.avatarBg }}
+                              >
+                                {member.avatarText}
+                              </span>
+                              <span>{member.name}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Barra de conexão de voz */}
+        {connectedVoiceChannel && (
+          <div className="voice-bar">
+            <div>
+              <div className="voice-status-title">
+                <Sparkles size={12} /> Voz conectada
+              </div>
+              <div className="voice-status-sub">
+                {connectedVoiceChannel.name} • {connectedVoiceChannel.serverName}
+              </div>
+            </div>
+            <button
+              className="icon-btn danger"
+              title="Desconectar"
+              onClick={leaveVoice}
+            >
+              <PhoneOff size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Painel do Usuário */}
+        <div className="user-panel">
+          <button
+            className="user-info-btn"
+            title="Trocar ou criar usuário"
+            onClick={() => setModal("users")}
+          >
+            <div className="avatar" style={{ background: currentUser.avatarBg }}>
+              {currentUser.avatarText}
+              <span className={`status-dot ${currentUser.status}`} />
+            </div>
+            <div>
+              <div className="user-name">{currentUser.name}</div>
+              <div className="user-tag">{muted ? "Mutado" : currentUser.tag}</div>
+            </div>
+          </button>
+
+          <div className="icon-actions">
+            <button
+              className={`icon-btn ${muted ? "danger" : ""}`}
+              title={muted ? "Ativar microfone" : "Mutar microfone"}
+              onClick={toggleMute}
+            >
+              {muted ? <MicOff size={16} /> : <Mic size={16} />}
+            </button>
+            <button
+              className={`icon-btn ${deafened ? "danger" : ""}`}
+              title={deafened ? "Ativar áudio" : "Ensurdecer"}
+              onClick={() => setDeafened((v) => !v)}
+            >
+              {deafened ? <HeadphoneOff size={16} /> : <Headphones size={16} />}
+            </button>
+            <button
+              className="icon-btn"
+              title="Sair da conta"
+              onClick={handleLogout}
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Área Principal (Chat ou Palco de Voz) */}
+      <main className="main-area">
+        <header className="main-header">
+          <div className="header-left">
+            {renderChannelIcon(activeChannel.type)}
+            <h1 className="header-title">{activeChannel.name}</h1>
+            {activeChannel.topic && (
+              <span className="header-topic">{activeChannel.topic}</span>
+            )}
+          </div>
+
+          <div className="header-right">
+            {isVoiceView && connectedVoiceId !== activeChannel.id && (
+              <button
+                className="pill-btn primary"
+                onClick={() => joinVoice(activeChannel.id)}
+              >
+                <Volume2 size={14} /> Entrar na call
+              </button>
+            )}
+            <button
+              className="pill-btn"
+              title="Criar ou trocar usuário"
+              onClick={() => setModal("users")}
+            >
+              <UserPlus size={14} /> Usuários
+            </button>
+            <button
+              className={`icon-btn ${showMembers ? "active" : ""}`}
+              title="Mostrar/ocultar membros"
+              onClick={() => setShowMembers((v) => !v)}
+            >
+              <Users size={17} />
+            </button>
+          </div>
+        </header>
+
+        {isVoiceView ? (
+          <section className="voice-stage" aria-label="Palco de voz">
+            {mediaError && <div className="media-error">{mediaError}</div>}
+
+            <div className="stage-grid">
+              {stageOccupants.map((uid) => {
+                const member = memberMap[uid];
+                if (!member) return null;
+                const isMe = uid === currentUser.id;
+                const speaking = isMe ? isSpeaking && !muted : false;
+                const showMyCam = isMe && videoOn && cameraStream;
+
+                return (
+                  <div
+                    key={uid}
+                    className={`stage-tile ${speaking ? "speaking" : ""} ${showMyCam ? "has-video" : ""}`}
+                  >
+                    {showMyCam ? (
+                      <>
+                        <VideoStream stream={cameraStream} mirror />
+                        <span className="tile-tag">Câmera</span>
+                      </>
+                    ) : (
+                      <div
+                        className="tile-avatar"
+                        style={{ background: member.avatarBg }}
+                      >
+                        {member.avatarText}
+                      </div>
+                    )}
+                    <div className="tile-name">
+                      {member.name}
+                      {isMe && muted ? " (mudo)" : ""}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Tile separado para compartilhamento de tela */}
+              {connectedVoiceId === activeChannel.id && screenOn && screenStream && (
+                <div className="stage-tile has-video" style={{ gridColumn: "1 / -1", aspectRatio: "16 / 7" }}>
+                  <VideoStream stream={screenStream} />
+                  <span className="tile-tag">Tela ao vivo</span>
+                  <div className="tile-name">{currentUser.name} está compartilhando a tela</div>
+                </div>
+              )}
+
+              {stageOccupants.length === 0 && (
+                <div className="channel-welcome" style={{ gridColumn: "1 / -1", border: "none" }}>
+                  <div className="welcome-icon">
+                    <Volume2 size={24} />
+                  </div>
+                  <div className="welcome-title">Sala vazia por enquanto</div>
+                  <div className="welcome-sub">
+                    Clique em &ldquo;Entrar na call&rdquo; para abrir o palco de voz e câmera.
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {connectedVoiceId === activeChannel.id && (
+              <div className="stage-controls">
+                <button
+                  className={`ctrl-btn ${muted ? "off" : ""}`}
+                  title={muted ? "Desmutar" : "Mutar"}
+                  onClick={toggleMute}
+                >
+                  {muted ? <MicOff size={18} /> : <Mic size={18} />}
+                </button>
+                <button
+                  className={`ctrl-btn ${videoOn ? "on-blue" : ""}`}
+                  title={videoOn ? "Desligar câmera" : "Ligar câmera"}
+                  onClick={toggleCamera}
+                >
+                  {videoOn ? <Video size={18} /> : <VideoOff size={18} />}
+                </button>
+                <button
+                  className={`ctrl-btn ${screenOn ? "on-blue" : ""}`}
+                  title={screenOn ? "Parar tela" : "Compartilhar tela"}
+                  onClick={toggleScreen}
+                >
+                  <MonitorUp size={18} />
+                </button>
+                <button
+                  className="ctrl-btn hangup"
+                  title="Sair da call"
+                  onClick={leaveVoice}
+                >
+                  <PhoneOff size={18} />
+                </button>
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            <section className="messages-wrap" aria-label="Mensagens">
+              <div className="channel-welcome">
+                <div className="welcome-icon">
+                  <Hash size={24} strokeWidth={2.4} />
+                </div>
+                <div className="welcome-title">Bem-vindo a #{activeChannel.name}</div>
+                <div className="welcome-sub">
+                  {activeChannel.topic || `Este é o início do canal #${activeChannel.name}.`}
+                </div>
+              </div>
+
+              {currentMessages.map((msg) => {
+                const author = memberMap[msg.authorId] || currentUser;
+                return (
+                  <article key={msg.id} className="msg-row">
+                    <div
+                      className="avatar"
+                      style={{ background: author.avatarBg }}
+                    >
+                      {author.avatarText}
+                    </div>
+                    <div className="msg-body">
+                      <div className="msg-meta">
+                        <span
+                          className="msg-author"
+                          style={{ color: author.roleColor || "var(--text)" }}
+                        >
+                          {author.name}
+                        </span>
+                        <span className="msg-time">{msg.time}</span>
+                      </div>
+                      <p className="msg-text">{msg.text}</p>
+                    </div>
+                    <div className="msg-actions">
+                      {msg.authorId === currentUser.id && (
+                        <button
+                          className="icon-btn danger"
+                          title="Apagar mensagem"
+                          onClick={() => handleDeleteMessage(msg.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+
+            <form className="composer-wrap" onSubmit={handleSendMessage}>
+              <div className="composer-box">
+                <input
+                  className="composer-input"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={`Conversar em #${activeChannel.name} como ${currentUser.name}`}
+                  aria-label="Mensagem"
+                />
+                <button type="submit" className="send-btn" title="Enviar">
+                  <Send size={15} strokeWidth={2.4} />
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </main>
+
+      {/* Sidebar de Membros */}
+      {showMembers && (
+        <aside className="members-sidebar" aria-label="Membros">
+          <div className="cat-label">
+            <span>ONLINE — {members.length}</span>
+          </div>
+          {members.map((m) => (
+            <div key={m.id} className="member-item">
+              <div className="avatar" style={{ background: m.avatarBg }}>
+                {m.avatarText}
+                <span className={`status-dot ${m.status}`} />
+              </div>
+              <div>
+                <div className="user-name" style={{ color: m.roleColor }}>
+                  {m.name} {m.id === currentUser.id ? "• você" : ""}
+                </div>
+                <div className="member-role">{m.role}</div>
+              </div>
+            </div>
+          ))}
+        </aside>
+      )}
+
+      {/* Modal: Criar Servidor / Grupo */}
+      {modal === "server" && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <form
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateServer}
+          >
+            <div className="modal-head">
+              <span className="modal-title">Criar servidor / grupo</span>
+              <button type="button" className="icon-btn" onClick={() => setModal(null)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="field">
+              <label>Nome do grupo</label>
+              <input
+                value={newServerName}
+                onChange={(e) => setNewServerName(e.target.value)}
+                placeholder="Ex.: Galera do Café"
+                autoFocus
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Cor de destaque</label>
+              <div className="color-row">
+                {BR_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`color-swatch ${newServerAccent === c ? "active" : ""}`}
+                    style={{ background: c }}
+                    onClick={() => setNewServerAccent(c)}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="pill-btn" onClick={() => setModal(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="pill-btn primary">
+                Criar grupo
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal: Criar Canal / Sala */}
+      {modal === "channel" && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <form
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateChannel}
+          >
+            <div className="modal-head">
+              <span className="modal-title">Criar canal / sala</span>
+              <button type="button" className="icon-btn" onClick={() => setModal(null)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="field">
+              <label>Tipo</label>
+              <select
+                value={newChannelType}
+                onChange={(e) => setNewChannelType(e.target.value)}
+              >
+                <option value="text">Texto (#)</option>
+                <option value="voice">Voz / Câmera</option>
+                <option value="stage">Palco / Watch Party</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Nome</label>
+              <input
+                value={newChannelName}
+                onChange={(e) => setNewChannelName(e.target.value)}
+                placeholder={newChannelType === "text" ? "ex.: memes-e-links" : "ex.: Sala do Café"}
+                autoFocus
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Categoria</label>
+              <input
+                value={newChannelCategory}
+                onChange={(e) => setNewChannelCategory(e.target.value)}
+                placeholder="COMUNIDADE"
+              />
+            </div>
+            <div className="field">
+              <label>Descrição (opcional)</label>
+              <input
+                value={newChannelTopic}
+                onChange={(e) => setNewChannelTopic(e.target.value)}
+                placeholder="Sobre o que é esse canal?"
+              />
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="pill-btn" onClick={() => setModal(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="pill-btn primary">
+                Criar canal
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal: Usuários (criar ou trocar) */}
+      {modal === "users" && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <span className="modal-title">Usuários do Gaio</span>
+              <button type="button" className="icon-btn" onClick={() => setModal(null)}>
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="field">
+              <label>Trocar conta ativa</label>
+              <div className="user-switch-list">
+                {members.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`user-switch-item ${m.id === currentUser.id ? "active" : ""}`}
+                    onClick={() => {
+                      setCurrentUserId(m.id);
+                      setModal(null);
+                    }}
+                  >
+                    <div className="avatar" style={{ background: m.avatarBg }}>
+                      {m.avatarText}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div className="user-name">{m.name}</div>
+                      <div className="user-tag">
+                        {m.role} • {m.tag}
+                      </div>
+                    </div>
+                    {m.id === currentUser.id && <Check size={16} color="#00D26A" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleCreateUser}
+              style={{ borderTop: "1px solid var(--border)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 10 }}
+            >
+              <div className="field">
+                <label>Criar novo usuário</label>
+                <input
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder="Nome do usuário"
+                  required
+                />
+              </div>
+              <div className="field">
+                <label>Cargo</label>
+                <select
+                  value={newUserRole}
+                  onChange={(e) => setNewUserRole(e.target.value)}
+                >
+                  <option value="Membro">Membro</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Dev">Dev</option>
+                  <option value="Design">Design</option>
+                  <option value="Moderador">Moderador</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Cor do avatar</label>
+                <div className="color-row">
+                  {BR_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`color-swatch ${newUserColor === c ? "active" : ""}`}
+                      style={{ background: c }}
+                      onClick={() => setNewUserColor(c)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button type="button" className="pill-btn" onClick={() => setModal(null)}>
+                  Fechar
+                </button>
+                <button type="submit" className="pill-btn primary">
+                  Criar e entrar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
