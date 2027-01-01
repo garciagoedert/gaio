@@ -14,7 +14,37 @@ import {
   Trash2,
   Plus,
   Palette,
+  Upload,
 } from "lucide-react";
+
+function compressImageToDataUrl(file, maxWidth, maxHeight, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Selecione um arquivo de imagem válido (PNG, JPG ou WebP)."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Arquivo de imagem inválido."));
+      img.onload = () => {
+        const ratio = Math.min(1, maxWidth / img.width, maxHeight / img.height);
+        const w = Math.max(1, Math.round(img.width * ratio));
+        const h = Math.max(1, Math.round(img.height * ratio));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/webp", quality);
+        resolve(dataUrl.startsWith("data:image/webp") ? dataUrl : canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 import {
   loadExploreServers,
   joinServer,
@@ -152,11 +182,38 @@ export function ProfileModal({ open, onClose, user, onUpdated }) {
           </div>
 
           <div>
-            <label className="field-label">Foto de perfil (URL da imagem)</label>
+            <label className="field-label">Foto de perfil (256×256 ou 512×512)</label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+              <label className="pill-btn" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Upload size={13} /> Fazer upload
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      setError("");
+                      const dataUrl = await compressImageToDataUrl(file, 512, 512);
+                      setAvatarUrl(dataUrl);
+                    } catch (err) {
+                      setError(err?.message || "Erro ao carregar imagem.");
+                    }
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {avatarUrl.trim() && (
+                <button type="button" className="pill-btn" onClick={() => setAvatarUrl("")}>
+                  Remover
+                </button>
+              )}
+            </div>
             <input
               className="field-input"
-              placeholder="https://exemplo.com/minha-foto.jpg"
-              value={avatarUrl}
+              placeholder="Ou cole uma URL direta de imagem (https://...)"
+              value={avatarUrl.startsWith("data:") ? "" : avatarUrl}
               onChange={(e) => setAvatarUrl(e.target.value)}
             />
           </div>
@@ -713,22 +770,119 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
-                <label className="field-label">URL do ícone (opcional)</label>
+                <label className="field-label">Ícone (512×512 px)</label>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <div
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      background: accent || "#00D26A",
+                      color: "#081013",
+                      fontWeight: 800,
+                      fontSize: 13,
+                      display: "grid",
+                      placeItems: "center",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {iconUrl.trim() ? (
+                      <img src={iconUrl.trim()} alt="Ícone" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      (name || server.short || "GA").slice(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <label className="pill-btn" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, padding: "5px 10px" }}>
+                    <Upload size={12} /> Upload
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          setError("");
+                          const dataUrl = await compressImageToDataUrl(file, 512, 512);
+                          setIconUrl(dataUrl);
+                        } catch (err) {
+                          setError(err?.message || "Erro ao carregar ícone.");
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {iconUrl.trim() && (
+                    <button type="button" className="icon-btn" onClick={() => setIconUrl("")} title="Remover ícone">
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </div>
                 <input
                   className="field-input"
-                  placeholder="https://..."
-                  value={iconUrl}
+                  placeholder="Ou URL direta (https://...)"
+                  value={iconUrl.startsWith("data:") ? "" : iconUrl}
                   onChange={(e) => setIconUrl(e.target.value)}
                 />
               </div>
+
               <div>
-                <label className="field-label">URL do banner (opcional)</label>
+                <label className="field-label">Banner (960×540 ou 1200×400)</label>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <div
+                    style={{
+                      width: 64,
+                      height: 38,
+                      borderRadius: 8,
+                      background: "rgba(255,255,255,0.06)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      overflow: "hidden",
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: 10,
+                      opacity: 0.85,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {bannerUrl.trim() ? (
+                      <img src={bannerUrl.trim()} alt="Banner" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      "16:9"
+                    )}
+                  </div>
+                  <label className="pill-btn" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, padding: "5px 10px" }}>
+                    <Upload size={12} /> Upload
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          setError("");
+                          const dataUrl = await compressImageToDataUrl(file, 1200, 480);
+                          setBannerUrl(dataUrl);
+                        } catch (err) {
+                          setError(err?.message || "Erro ao carregar banner.");
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {bannerUrl.trim() && (
+                    <button type="button" className="icon-btn" onClick={() => setBannerUrl("")} title="Remover banner">
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </div>
                 <input
                   className="field-input"
-                  placeholder="https://..."
-                  value={bannerUrl}
+                  placeholder="Ou URL direta (https://...)"
+                  value={bannerUrl.startsWith("data:") ? "" : bannerUrl}
                   onChange={(e) => setBannerUrl(e.target.value)}
                 />
               </div>
