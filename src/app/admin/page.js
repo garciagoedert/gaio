@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Shield, ArrowLeft, Check, Archive, Eye, Flag } from "lucide-react";
+import { Shield, ArrowLeft, Check, Archive, Eye, Flag, Lock } from "lucide-react";
 import { loadAllReports, updateReportStatus } from "../../lib/gaioApi";
+import { supabase } from "../../lib/supabase";
 
 const STATUS_META = {
   open: { label: "Aberta", color: "#f24848" },
@@ -13,6 +14,7 @@ const STATUS_META = {
 };
 
 export default function AdminPage() {
+  const [authState, setAuthState] = useState("checking"); // "checking" | "authorized" | "denied"
   const [reports, setReports] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -32,8 +34,107 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    refresh();
+    let active = true;
+    async function checkAccess() {
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const user = userData?.user;
+        if (!user) {
+          if (active) setAuthState("denied");
+          return;
+        }
+        const { data: profile, error: pErr } = await supabase
+          .from("profiles")
+          .select("is_platform_admin")
+          .eq("id", user.id)
+          .single();
+
+        if (pErr || !profile?.is_platform_admin) {
+          if (active) setAuthState("denied");
+          return;
+        }
+        if (active) {
+          setAuthState("authorized");
+          refresh();
+        }
+      } catch {
+        if (active) setAuthState("denied");
+      }
+    }
+    checkAccess();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  if (authState === "checking") {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "var(--bg-main)",
+          color: "var(--text)",
+          fontSize: 14,
+          opacity: 0.75,
+        }}
+      >
+        Verificando permissões...
+      </div>
+    );
+  }
+
+  if (authState === "denied") {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "var(--bg-main)",
+          color: "var(--text)",
+          padding: 24,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 420,
+            width: "100%",
+            padding: 28,
+            borderRadius: 16,
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--border)",
+            display: "grid",
+            gap: 14,
+            textAlign: "center",
+            justifyItems: "center",
+          }}
+        >
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: "rgba(242,72,72,0.14)",
+              color: "#f24848",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <Lock size={22} />
+          </div>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>Acesso restrito</h1>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)", lineHeight: 1.5 }}>
+            Esta área é exclusiva para administradores da plataforma Gaio.
+          </p>
+          <Link href="/" className="pill-btn primary" style={{ textDecoration: "none", marginTop: 4 }}>
+            <ArrowLeft size={14} /> Voltar ao app
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   async function handleStatus(id, nextStatus) {
     try {
