@@ -44,6 +44,7 @@ import {
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import useCall from "./useCall";
+import { HomeMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
 import FriendsView from "./FriendsView";
@@ -257,7 +258,8 @@ export default function GaioApp() {
 
   const currentMessages = messagesByChannel[activeChannel.id] || [];
 
-  useDesktop(currentUser, servers, refreshSupabaseServers, setActiveView);
+  const homeIcon = useRef(null);
+  useDesktop(currentUser, servers, refreshSupabaseServers, setActiveView, homeIcon);
 
   function handleSelectServer(srv) {
     setActiveView("server");
@@ -552,10 +554,11 @@ export default function GaioApp() {
       <aside className="server-rail" aria-label="Servidores">
         <button
           className="brand-mark"
+          aria-label="Gaio — Início"
           title="Gaio — Início"
           onClick={() => handleSelectServer(servers[0])}
         >
-          G
+          <HomeMascot iconRef={homeIcon} />
         </button>
 
         <div className="rail-divider" />

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { joinServer } from "../lib/gaioApi";
 
-export default function useDesktop(user, servers, refresh, setView) {
+export default function useDesktop(user, servers, refresh, setView, homeIcon) {
   const [invite, setInvite] = useState("");
   const id = user?.id;
   useEffect(() => {
@@ -39,13 +39,27 @@ export default function useDesktop(user, servers, refresh, setView) {
   const channels=servers.filter(s=>s.source==="supabase").flatMap(s=>s.channels.map(c=>c.id)).join(",");
   useEffect(()=>{
     const bridge=window.gaioDesktop;
-    if(!bridge || !id || !supabase) return;
+    if(!id || !supabase || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    let lastReaction = -Infinity;
+    function notify(kind) {
+      bridge?.notify(kind);
+      const now = performance.now();
+      if (now-lastReaction < 2200 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      lastReaction = now;
+      homeIcon.current?.animate([
+        {transform:"none"},
+        {transform:"translateY(-5px) rotate(-10deg) scale(1.07)",filter:"brightness(1.25)"},
+        {transform:"rotate(7deg)"},
+        {transform:"translateY(-2px) rotate(-4deg)"},
+        {transform:"none"}
+      ], {duration:720,easing:"ease-in-out"});
+    }
     const ids=new Set(channels.split(","));
     const feed=supabase.channel("desktop-"+id).on("postgres_changes",
       {event:"INSERT",schema:"public",table:"messages"},({new:m})=>{
         if(m.author_id===id || !ids.has(m.channel_id)) return;
         const handle=user.tag || "@"+user.username;
-        bridge.notify(m.content?.toLowerCase().includes(handle.toLowerCase())?"mention":"message");
+        notify(m.content?.toLowerCase().includes(handle.toLowerCase())?"mention":"message");
       }).subscribe();
     // DMs may be absent from the Realtime publication.
     let stopped=false, cursor, timer;
@@ -55,12 +69,12 @@ export default function useDesktop(user, servers, refresh, setView) {
           .order("created_at",{ascending:false}).limit(1);
         if(!stopped && data){
           const next=data[0]?.id || null;
-          if(next && cursor!==undefined && next!==cursor) bridge.notify("dm");
+          if(next && cursor!==undefined && next!==cursor) notify("dm");
           cursor=next;
         }
       } finally { if(!stopped) timer=setTimeout(poll,20000); }
     }
     poll();
-    return ()=>{ stopped=true;clearTimeout(timer);supabase.removeChannel(feed);bridge.clear(); };
-  },[id,channels,user?.tag]);
+    return ()=>{ stopped=true;clearTimeout(timer);supabase.removeChannel(feed);bridge?.clear(); };
+  },[id,channels,user?.tag,homeIcon]);
 }

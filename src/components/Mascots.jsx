@@ -35,7 +35,7 @@ function Mascot({kind}) {
   </span>;
 }
 
-export default function Mascots({hero=false}) {
+function useGaze() {
   const group=useRef(null);
   useEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: no-preference) and (pointer: fine)");
@@ -55,6 +55,18 @@ export default function Mascots({hero=false}) {
     window.addEventListener("pointermove",follow);
     return ()=>{window.removeEventListener("pointermove",follow);cancelAnimationFrame(frame);};
   },[]);
+  return group;
+}
+
+export function HomeMascot({iconRef}) {
+  const group = useGaze();
+  return <span ref={group} className="gaio-pals home-pal" aria-hidden="true">
+    <span ref={iconRef}><Mascot kind="blue" /></span>
+  </span>;
+}
+
+export default function Mascots({hero=false}) {
+  const group = useGaze();
   return <div ref={group} aria-hidden="true" className={"gaio-pals"+(hero?" hero-pals":"")}>
     {(hero?["violet","blue","mint"]:["sky","violet","blue","mint","amber"]).map(kind=><Mascot key={kind} kind={kind}/>)}
   </div>;
