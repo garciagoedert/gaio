@@ -30,6 +30,7 @@ import {
   Paperclip,
   Flag,
   Smile,
+  Shield,
 } from "lucide-react";
 import MessageContent from "./MessageContent";
 import MediaPicker from "./MediaPicker";
