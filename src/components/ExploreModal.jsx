@@ -986,6 +986,69 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
               </div>
             </div>
 
+            <div style={{ display: "grid", gap: 8 }}>
+              <label className="field-label">
+                Presets animados (Boost)
+              </label>
+              <div style={{ display: "grid", gap: 8 }}>
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  Ícones animados · {boostLevel >= 1 ? "Liberado (Nível 1+)" : "Requer Nível 1 (2 boosts)"}
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {[
+                    { id: "preset:aurora", label: "Aurora", cls: "gaio-icon-preset-aurora" },
+                    { id: "preset:pulso-neon", label: "Pulso Neon", cls: "gaio-icon-preset-pulso-neon" },
+                    { id: "preset:orbita-esmeralda", label: "Esmeralda", cls: "gaio-icon-preset-orbita-esmeralda" },
+                    { id: "preset:ouro", label: "Ouro", cls: "gaio-icon-preset-ouro" },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={boostLevel < 1}
+                      onClick={() => setIconUrl(p.id)}
+                      title={p.label}
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 12,
+                        border: iconUrl === p.id ? "2px solid #fff" : "1px solid rgba(255,255,255,0.2)",
+                        cursor: boostLevel >= 1 ? "pointer" : "not-allowed",
+                        opacity: boostLevel >= 1 ? 1 : 0.45,
+                      }}
+                      className={p.cls}
+                    />
+                  ))}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+                  Banners animados · {boostLevel >= 2 ? "Liberado (Nível 2)" : "Requer Nível 2 (5 boosts)"}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                  {[
+                    { id: "preset:banner-aurora", label: "Aurora", cls: "gaio-banner-preset-aurora" },
+                    { id: "preset:banner-nebulosa", label: "Nebulosa", cls: "gaio-banner-preset-nebulosa" },
+                    { id: "preset:banner-ondas", label: "Ondas", cls: "gaio-banner-preset-ondas" },
+                    { id: "preset:banner-dourado", label: "Dourado", cls: "gaio-banner-preset-dourado" },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={boostLevel < 2}
+                      onClick={() => setBannerUrl(p.id)}
+                      title={p.label}
+                      className={p.cls}
+                      style={{
+                        height: 36,
+                        borderRadius: 10,
+                        border: bannerUrl === p.id ? "2px solid #fff" : "1px solid rgba(255,255,255,0.2)",
+                        cursor: boostLevel >= 2 ? "pointer" : "not-allowed",
+                        opacity: boostLevel >= 2 ? 1 : 0.45,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
             <div>
               <label className="field-label">Cor de destaque</label>
               <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
