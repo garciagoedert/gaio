@@ -526,6 +526,7 @@ button {
   justify-content: center;
   gap: 10px;
   position: relative;
+  overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -535,14 +536,18 @@ button {
 }
 
 .tile-avatar {
-  width: 62px;
-  height: 62px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-weight: 900;
-  font-size: 22px;
+  font-size: 32px;
   color: #071014;
+  position: relative;
+  z-index: 2;
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 .tile-name {
@@ -778,10 +783,12 @@ button {
 }
 
 .stage-tile .tile-name {
-  position: relative;
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 2;
-  margin-top: auto;
-  margin-bottom: 10px;
+  margin: 0;
 }
 
 .stage-tile.has-video {

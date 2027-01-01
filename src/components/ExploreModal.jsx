@@ -61,11 +61,41 @@ import {
 
 const ROLE_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#F97316", "#EC4899", "#A855F7", "#94A3B8"];
 
+export const VOICE_BACKGROUNDS = [
+  { id: "none", label: "Padrão", value: "" },
+  {
+    id: "aurora",
+    label: "Aurora",
+    value: "linear-gradient(135deg, #071a14 0%, #00d26a33 50%, #1d7bff33 100%)",
+  },
+  {
+    id: "brasil",
+    label: "Brasil",
+    value: "linear-gradient(135deg, #042f1a 0%, #00d26a44 50%, #ffd60a33 100%)",
+  },
+  {
+    id: "night",
+    label: "Noite",
+    value: "linear-gradient(135deg, #090d16 0%, #1e293b 50%, #0f172a 100%)",
+  },
+  {
+    id: "sunset",
+    label: "Pôr do sol",
+    value: "linear-gradient(135deg, #1f0c1c 0%, #ec489944 50%, #f9731644 100%)",
+  },
+  {
+    id: "neon",
+    label: "Roxo",
+    value: "linear-gradient(135deg, #140a24 0%, #a855f744 55%, #1d7bff33 100%)",
+  },
+];
+
 export function ProfileModal({ open, onClose, user, onUpdated }) {
   const [displayName, setDisplayName] = useState(user?.name || "");
   const [username, setUsername] = useState(user?.handle || (user?.tag || "").replace(/^@/, ""));
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
   const [avatarBg, setAvatarBg] = useState(user?.avatarBg || "#00D26A");
+  const [voiceBg, setVoiceBg] = useState(user?.voiceBg || "");
   const [customStatus, setCustomStatus] = useState(user?.customStatus || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +107,7 @@ export function ProfileModal({ open, onClose, user, onUpdated }) {
     setUsername(user.handle || (user.tag || "").replace(/^@/, ""));
     setAvatarUrl(user.avatarUrl || "");
     setAvatarBg(user.avatarBg || "#00D26A");
+    setVoiceBg(user.voiceBg || "");
     setCustomStatus(user.customStatus || "");
     setError("");
     setSavedMsg("");
@@ -107,6 +138,7 @@ export function ProfileModal({ open, onClose, user, onUpdated }) {
           tag: `@${cleanHandle}`,
           avatarUrl: avatarUrl.trim(),
           avatarBg,
+          voiceBg,
           customStatus: customStatus.trim(),
         });
       }
@@ -245,6 +277,31 @@ export function ProfileModal({ open, onClose, user, onUpdated }) {
                     cursor: "pointer",
                   }}
                 />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="field-label">Fundo na call de voz (quando câmera desligada)</label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 6 }}>
+              {VOICE_BACKGROUNDS.map((bg) => (
+                <button
+                  key={bg.id}
+                  type="button"
+                  onClick={() => setVoiceBg(bg.value)}
+                  style={{
+                    height: 36,
+                    borderRadius: 8,
+                    background: bg.value || "var(--bg-elevated)",
+                    border: voiceBg === bg.value ? "2px solid #00D26A" : "1px solid rgba(255,255,255,0.12)",
+                    color: "#fff",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {bg.label}
+                </button>
               ))}
             </div>
           </div>

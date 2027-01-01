@@ -1052,6 +1052,11 @@ export default function GaioApp() {
                   <div
                     key={uid}
                     className={`stage-tile ${speaking ? "speaking" : ""} ${showMyCam ? "has-video" : ""}`}
+                    style={
+                      !showMyCam && member.voiceBg
+                        ? { background: member.voiceBg }
+                        : undefined
+                    }
                   >
                     {showMyCam ? (
                       <>
@@ -1379,6 +1384,7 @@ export default function GaioApp() {
                     tag: patch.tag,
                     avatarUrl: patch.avatarUrl,
                     avatarBg: patch.avatarBg,
+                    voiceBg: patch.voiceBg,
                     avatarText: makeInitials(patch.name),
                     customStatus: patch.customStatus,
                   }
