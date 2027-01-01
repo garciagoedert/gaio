@@ -14,7 +14,7 @@ export default function DesktopDownloads(){
     <div style={{fontWeight:700}}>Gaio Desktop · versão de teste</div>
     <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap",margin:"12px 0"}}>
       {Object.entries(files).sort(([a],[b])=>Number(b.startsWith(platform))-Number(a.startsWith(platform))).map(([name,file])=>
-        <a key={file} href={"https://github.com/garciagoedert/gaio/releases/download/v0.1.1/"+file}
+        <a key={file} href={"https://github.com/garciagoedert/gaio/releases/download/v0.1.2/"+file}
           style={{background:name.startsWith(platform)?"#fff":"#302d53",color:name.startsWith(platform)?"#272451":"white",padding:"11px 18px",borderRadius:12,fontWeight:700,textDecoration:"none"}}>
           ↓ Baixar para {name}
         </a>)}
