@@ -74,10 +74,29 @@ export function BrazilMascot({ size = 44 }) {
       ref={group}
       className="gaio-pals home-pal"
       aria-hidden="true"
-      style={{ width: size, height: size, display: "inline-grid", placeItems: "center" }}
+      style={{
+        width: size,
+        height: size,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        margin: 0,
+        padding: 0,
+        lineHeight: 0,
+      }}
     >
-      <span className="gaio-pal blue" style={{ width: size, height: size }}>
-        <svg viewBox="0 0 120 120" focusable="false" style={{ width: "100%", height: "100%" }}>
+      <span
+        className="gaio-pal blue"
+        style={{
+          width: size,
+          height: size,
+          display: "block",
+          margin: 0,
+          padding: 0,
+          lineHeight: 0,
+        }}
+      >
+        <svg viewBox="0 0 120 120" focusable="false" style={{ width: "100%", height: "100%", display: "block" }}>
           <defs>
             <linearGradient id={id + "bg"} x2="0" y2="1">
               <stop stopColor="#2EE68E" />
