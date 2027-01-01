@@ -389,31 +389,31 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   gradient: "linear-gradient(135deg, #1d7bff 0%, #0f172a 100%)",
                   emoji: "🎁",
                 };
+                const bgImg = SHOP_VISUALS[item.slug] ? `/shop/${item.slug}.jpg` : null;
                 return (
                   <div
                     key={item.id}
                     style={{
-                      background: "var(--bg-elevated)",
+                      background: bgImg
+                        ? `linear-gradient(180deg, rgba(13,19,24,0.35) 0%, rgba(13,19,24,0.88) 72%, rgba(13,19,24,0.97) 100%), url(${bgImg}) center/cover no-repeat`
+                        : "var(--bg-elevated)",
                       border: "1px solid var(--border)",
                       borderRadius: 16,
                       overflow: "hidden",
                       display: "grid",
-                      gridTemplateRows: "104px 1fr",
+                      gridTemplateRows: "92px 1fr",
                     }}
                   >
                     <div
                       style={{
-                        background: vis.gradient,
+                        background: bgImg ? "transparent" : vis.gradient,
                         padding: "12px 14px",
                         display: "flex",
                         alignItems: "flex-start",
-                        justifyContent: "space-between",
+                        justifyContent: "flex-end",
                         position: "relative",
                       }}
                     >
-                      <span style={{ fontSize: 34, lineHeight: 1, filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.35))", marginTop: 18 }}>
-                        {vis.emoji}
-                      </span>
                       {item.badge_label && (
                         <span
                           style={{
@@ -421,16 +421,17 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                             fontWeight: 900,
                             padding: "3px 9px",
                             borderRadius: 999,
-                            background: "rgba(9,14,18,0.55)",
+                            background: "rgba(9,14,18,0.68)",
                             border: "1px solid rgba(255,255,255,0.22)",
                             color: "#fff",
+                            backdropFilter: "blur(6px)",
                           }}
                         >
                           {item.badge_label}
                         </span>
                       )}
                     </div>
-                    <div style={{ padding: 16, display: "grid", gap: 8, alignContent: "space-between" }}>
+                    <div style={{ padding: "10px 16px 16px", display: "grid", gap: 8, alignContent: "space-between" }}>
                       <div style={{ display: "grid", gap: 5 }}>
                         <strong style={{ fontSize: 15 }}>{item.title}</strong>
                         <p style={{ margin: 0, fontSize: 12, color: "var(--text-soft)", lineHeight: 1.45 }}>
