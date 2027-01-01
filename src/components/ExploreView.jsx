@@ -127,7 +127,10 @@ export default function ExploreView({
     return servers.filter((s) => {
       const text = `${s.name || ""} ${s.description || ""}`.toLowerCase();
       const matchesQuery = !q || text.includes(q);
-      const matchesCat = category === "all" || text.includes(category);
+      const matchesCat =
+        category === "all" ||
+        (srv.category && srv.category.toLowerCase() === category) ||
+        text.includes(category);
       return matchesQuery && matchesCat;
     });
   }, [servers, query, category]);

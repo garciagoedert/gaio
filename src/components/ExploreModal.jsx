@@ -672,6 +672,7 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
   const [iconUrl, setIconUrl] = useState(server?.iconUrl || "");
   const [bannerUrl, setBannerUrl] = useState(server?.bannerUrl || "");
   const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
+  const [category, setCategory] = useState(server?.category || "entretenimento");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -689,6 +690,7 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
     setIconUrl(server.iconUrl || "");
     setBannerUrl(server.bannerUrl || "");
     setIsPublic(Boolean(server.isPublic));
+    setCategory(server.category || "entretenimento");
     setError("");
     setTab("general");
     if (server.source === "supabase") {
@@ -711,6 +713,7 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
       iconUrl,
       bannerUrl,
       isPublic,
+      category,
     };
     try {
       if (server.source === "supabase") {
@@ -964,6 +967,21 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
                   />
                 ))}
               </div>
+            </div>
+
+            <div style={{ display: "grid", gap: 6 }}>
+              <label className="field-label">Categoria na aba Explorar</label>
+              <select
+                className="field-input"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="gamer">Gamer</option>
+                <option value="musica">Música</option>
+                <option value="entretenimento">Entretenimento</option>
+                <option value="tecnologia">Tecnologia</option>
+                <option value="educacao">Educação</option>
+              </select>
             </div>
 
             <label

@@ -261,7 +261,7 @@ export async function createSupabaseServer({
 
 export async function updateServerSettings(
   serverId,
-  { name, accent, isPublic, description, iconUrl, bannerUrl }
+  { name, accent, isPublic, description, iconUrl, bannerUrl, category }
 ) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
   const patch = {
@@ -272,6 +272,7 @@ export async function updateServerSettings(
   if (typeof accent === "string" && accent.trim()) patch.accent_color = accent.trim();
   if (typeof iconUrl === "string") patch.icon_url = iconUrl.trim() || null;
   if (typeof bannerUrl === "string") patch.banner_url = bannerUrl.trim() || null;
+  if (typeof category === "string" && category.trim()) patch.category = category.trim().toLowerCase();
   const { data, error } = await supabase
     .from("servers")
     .update(patch)
