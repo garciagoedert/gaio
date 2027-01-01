@@ -1074,13 +1074,15 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
               <button
                 type="button"
                 className="pill-btn"
-                disabled={boosting || server?.source !== "supabase"}
+                disabled={boosting}
                 onClick={handleBoostServer}
                 style={{
                   borderColor: "rgba(168,85,247,0.45)",
                   color: "#e9d5ff",
                   background: "rgba(168,85,247,0.18)",
                   whiteSpace: "nowrap",
+                  cursor: boosting ? "wait" : "pointer",
+                  opacity: server?.source !== "supabase" ? 0.65 : 1,
                 }}
               >
                 {boosting ? "Impulsionando..." : "⚡ Impulsionar"}
