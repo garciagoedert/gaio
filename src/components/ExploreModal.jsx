@@ -814,16 +814,43 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      style={{
+        display: "flex",
+        justifyContent: "flex-end",
+        alignItems: "stretch",
+        padding: 0,
+      }}
+    >
+      <div
+        className="modal-card"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "min(500px, 100vw)",
+          maxWidth: "none",
+          height: "100vh",
+          maxHeight: "100vh",
+          borderRadius: 0,
+          borderTop: "none",
+          borderRight: "none",
+          borderBottom: "none",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          padding: "20px 22px 0",
+          boxShadow: "-18px 0 48px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div className="modal-head" style={{ flexShrink: 0 }}>
           <span>Configurações — {server.name}</span>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar">
             <X size={16} />
           </button>
         </div>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 14, flexShrink: 0 }}>
           <button
             type="button"
             className={`pill-btn ${tab === "general" ? "primary" : ""}`}
@@ -847,7 +874,19 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
         )}
 
         {tab === "general" ? (
-          <form onSubmit={handleSaveGeneral} style={{ display: "grid", gap: 12 }}>
+          <form
+            onSubmit={handleSaveGeneral}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              flex: 1,
+              minHeight: 0,
+              overflowY: "auto",
+              paddingRight: 4,
+              paddingBottom: 16,
+            }}
+          >
             <div>
               <label className="field-label">Nome da comunidade</label>
               <input
@@ -1157,7 +1196,19 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
               </div>
             )}
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 8,
+                position: "sticky",
+                bottom: 0,
+                marginTop: "auto",
+                padding: "14px 0 18px",
+                background: "var(--bg-elevated, #121722)",
+                borderTop: "1px solid var(--border)",
+              }}
+            >
               <button type="button" className="pill-btn" onClick={onClose}>
                 Cancelar
               </button>
