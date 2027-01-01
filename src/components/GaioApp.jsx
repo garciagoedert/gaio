@@ -701,11 +701,19 @@ export default function GaioApp() {
           <button
             key={srv.id}
             className={`server-btn ${srv.id === activeServer.id ? "active" : ""}`}
-            style={{ "--srv-accent": srv.accent }}
             title={srv.name}
             onClick={() => handleSelectServer(srv)}
+            style={{ "--srv-accent": srv.accent, overflow: "hidden", padding: 0 }}
           >
-            {srv.initials}
+            {srv.iconUrl ? (
+              <img
+                src={srv.iconUrl}
+                alt={srv.name}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              srv.initials
+            )}
           </button>
         ))}
 
@@ -728,19 +736,26 @@ export default function GaioApp() {
 
       {/* Sidebar de Canais */}
       <aside className="channel-sidebar" aria-label="Canais">
+        {activeServer.bannerUrl && (
+          <div style={{ width: "100%", height: 76, overflow: "hidden", flexShrink: 0 }}>
+            <img
+              src={activeServer.bannerUrl}
+              alt={activeServer.name}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </div>
+        )}
         <div className="server-header">
           <span className="server-title">{activeServer.name}</span>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span className="server-badge">{activeServer.badge}</span>
-            {activeServer.source === "supabase" && (
-              <button
-                className="cat-add-btn"
-                title="Configurações da comunidade"
-                onClick={() => setModal("settings")}
-              >
-                <Settings size={14} />
-              </button>
-            )}
+            <button
+              className="cat-add-btn"
+              title="Configurações e cargos da comunidade"
+              onClick={() => setModal("settings")}
+            >
+              <Settings size={14} />
+            </button>
           </div>
         </div>
 
@@ -1329,7 +1344,7 @@ export default function GaioApp() {
       <InviteModal
         open={modal === "invite"}
         onClose={() => setModal(null)}
-        server={activeServer?.source === "supabase" ? activeServer : null}
+        server={activeServer}
         user={currentUser}
         onAccepted={(serverId) => refreshSupabaseServers(currentUser?.id, serverId)}
       />
@@ -1337,16 +1352,22 @@ export default function GaioApp() {
       <ServerSettingsModal
         open={modal === "settings"}
         onClose={() => setModal(null)}
-        server={activeServer?.source === "supabase" ? activeServer : null}
+        server={activeServer}
         onUpdated={(serverId, patch) => {
           setServers((prev) =>
             prev.map((s) =>
               s.id === serverId
                 ? {
                     ...s,
-                    isPublic: patch.isPublic,
-                    description: patch.description,
-                    badge: patch.isPublic ? "PÚBLICA" : "PRIVADA",
+                    ...(patch.name ? { name: patch.name, initials: makeInitials(patch.name) } : {}),
+                    ...(patch.accent ? { accent: patch.accent } : {}),
+                    ...(patch.iconUrl !== undefined ? { iconUrl: patch.iconUrl } : {}),
+                    ...(patch.bannerUrl !== undefined ? { bannerUrl: patch.bannerUrl } : {}),
+                    ...(patch.description !== undefined ? { description: patch.description } : {}),
+                    ...(patch.roles !== undefined ? { roles: patch.roles } : {}),
+                    ...(patch.isPublic !== undefined
+                      ? { isPublic: patch.isPublic, badge: patch.isPublic ? "PÚBLICA" : "PRIVADA" }
+                      : {}),
                   }
                 : s
             )

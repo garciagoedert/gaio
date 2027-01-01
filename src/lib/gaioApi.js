@@ -67,7 +67,7 @@ export async function loadMyServers(userId) {
 
   let query = supabase
     .from("servers")
-    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, created_at")
+    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, created_at")
     .order("created_at", { ascending: true });
 
   if (memberServerIds.length > 0) {
@@ -102,6 +102,8 @@ export async function loadMyServers(userId) {
     isPublic: Boolean(s.is_public),
     description: s.description || "",
     inviteCode: s.invite_code || "",
+    iconUrl: s.icon_url || "",
+    bannerUrl: s.banner_url || "",
     source: "supabase",
     channels: channels
       .filter((c) => c.server_id === s.id)
@@ -119,7 +121,7 @@ export async function loadExploreServers() {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data: servers, error } = await supabase
     .from("servers")
-    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, created_at")
+    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, created_at")
     .eq("is_public", true)
     .order("created_at", { ascending: false });
 
@@ -206,19 +208,75 @@ export async function createSupabaseServer({
   };
 }
 
-export async function updateServerSettings(serverId, { isPublic, description }) {
+export async function updateServerSettings(
+  serverId,
+  { name, accent, isPublic, description, iconUrl, bannerUrl }
+) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const patch = {
+    is_public: Boolean(isPublic),
+    description: (description || "").trim(),
+  };
+  if (typeof name === "string" && name.trim()) patch.name = name.trim();
+  if (typeof accent === "string" && accent.trim()) patch.accent_color = accent.trim();
+  if (typeof iconUrl === "string") patch.icon_url = iconUrl.trim() || null;
+  if (typeof bannerUrl === "string") patch.banner_url = bannerUrl.trim() || null;
   const { data, error } = await supabase
     .from("servers")
-    .update({
-      is_public: Boolean(isPublic),
-      description: (description || "").trim(),
-    })
+    .update(patch)
     .eq("id", serverId)
     .select()
     .single();
   if (error) throw error;
   return data;
+}
+
+export async function loadServerRoles(serverId) {
+  if (!isSupabaseConfigured || !supabase || !serverId) return [];
+  const { data, error } = await supabase
+    .from("roles")
+    .select("id, server_id, name, color, position, is_admin")
+    .eq("server_id", serverId)
+    .order("position", { ascending: false });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    id: r.id,
+    serverId: r.server_id,
+    name: r.name,
+    color: r.color || "#FFD60A",
+    position: r.position || 0,
+    isAdmin: Boolean(r.is_admin),
+  }));
+}
+
+export async function createServerRole({ serverId, name, color, isAdmin = false }) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { data, error } = await supabase
+    .from("roles")
+    .insert({
+      server_id: serverId,
+      name: name.trim(),
+      color: color || "#FFD60A",
+      is_admin: Boolean(isAdmin),
+      position: 10,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    serverId: data.server_id,
+    name: data.name,
+    color: data.color,
+    position: data.position,
+    isAdmin: Boolean(data.is_admin),
+  };
+}
+
+export async function deleteServerRole(roleId) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { error } = await supabase.from("roles").delete().eq("id", roleId);
+  if (error) throw error;
 }
 
 export async function joinServer(serverId, userId) {

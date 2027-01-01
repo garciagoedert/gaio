@@ -1,7 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Compass, X, Globe, Lock, UserPlus, Check, Mail } from "lucide-react";
+import {
+  Compass,
+  X,
+  Globe,
+  Lock,
+  UserPlus,
+  Check,
+  Mail,
+  Copy,
+  Shield,
+  Trash2,
+  Plus,
+  Palette,
+} from "lucide-react";
 import {
   loadExploreServers,
   joinServer,
@@ -9,7 +22,12 @@ import {
   loadMyInvites,
   respondToInvite,
   updateServerSettings,
+  loadServerRoles,
+  createServerRole,
+  deleteServerRole,
 } from "../lib/gaioApi";
+
+const ROLE_COLORS = ["#00D26A", "#FFD60A", "#1D7BFF", "#F97316", "#EC4899", "#A855F7", "#94A3B8"];
 
 export function ExploreModal({ open, onClose, user, joinedServerIds, onJoined }) {
   const [servers, setServers] = useState([]);
@@ -73,7 +91,7 @@ export function ExploreModal({ open, onClose, user, joinedServerIds, onJoined })
           </div>
         ) : servers.length === 0 ? (
           <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>
-            Nenhuma comunidade pública ainda. Crie uma ou ative &ldquo;Aparecer no Explorar&rdquo; nas configurações.
+            Nenhuma comunidade pública ainda. Ative &ldquo;Aparecer no Explorar&rdquo; nas configurações de uma comunidade.
           </div>
         ) : (
           <div style={{ display: "grid", gap: 10, maxHeight: 360, overflowY: "auto" }}>
@@ -104,10 +122,19 @@ export function ExploreModal({ open, onClose, user, joinedServerIds, onJoined })
                         fontWeight: 800,
                         display: "grid",
                         placeItems: "center",
+                        overflow: "hidden",
                         flexShrink: 0,
                       }}
                     >
-                      {srv.short}
+                      {srv.iconUrl ? (
+                        <img
+                          src={srv.iconUrl}
+                          alt={srv.name}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      ) : (
+                        srv.short
+                      )}
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 14 }}>{srv.name}</div>
@@ -138,11 +165,13 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
   const [error, setError] = useState("");
   const [invites, setInvites] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!open || !user?.id) return;
     setStatus("");
     setError("");
+    setCopied(false);
     loadMyInvites(user.id)
       .then((list) => setInvites(list))
       .catch(() => setInvites([]));
@@ -153,6 +182,10 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
   async function handleInvite(e) {
     e.preventDefault();
     if (!server?.id || !user?.id) return;
+    if (server.source !== "supabase") {
+      setError("Esta comunidade é local. Crie uma nova comunidade logado no Supabase para convidar outros usuários.");
+      return;
+    }
     setError("");
     setStatus("");
     setLoading(true);
@@ -169,6 +202,14 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleCopyCode() {
+    const code = server?.inviteCode || server?.id || "";
+    if (!code) return;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   async function handleRespond(inv, accept) {
@@ -211,9 +252,32 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
                 {loading ? "..." : "Convidar"}
               </button>
             </div>
+
             {server.inviteCode && (
-              <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>
-                Código da sala: <code>{server.inviteCode}</code>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginTop: 10,
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  background: "rgba(255,255,255,0.04)",
+                  fontSize: 12,
+                }}
+              >
+                <span>
+                  Código: <strong>{server.inviteCode}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ padding: "4px 10px", fontSize: 11 }}
+                  onClick={handleCopyCode}
+                >
+                  {copied ? <Check size={12} /> : <Copy size={12} />}{" "}
+                  {copied ? "Copiado!" : "Copiar código"}
+                </button>
               </div>
             )}
           </form>
@@ -231,7 +295,17 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
         )}
 
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, opacity: 0.8, marginBottom: 8 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 700,
+              opacity: 0.8,
+              marginBottom: 8,
+            }}
+          >
             <Mail size={14} /> Convites recebidos ({invites.length})
           </div>
           {invites.length === 0 ? (
@@ -284,26 +358,58 @@ export function InviteModal({ open, onClose, server, user, onAccepted }) {
 }
 
 export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
-  const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
+  const [tab, setTab] = useState("general"); // "general" | "roles"
+  const [name, setName] = useState(server?.name || "");
   const [description, setDescription] = useState(server?.description || "");
+  const [accent, setAccent] = useState(server?.accent || "#00D26A");
+  const [iconUrl, setIconUrl] = useState(server?.iconUrl || "");
+  const [bannerUrl, setBannerUrl] = useState(server?.bannerUrl || "");
+  const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Cargos
+  const [roles, setRoles] = useState([]);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleColor, setNewRoleColor] = useState("#FFD60A");
+  const [newRoleAdmin, setNewRoleAdmin] = useState(false);
+
   useEffect(() => {
-    setIsPublic(Boolean(server?.isPublic));
-    setDescription(server?.description || "");
+    if (!open || !server) return;
+    setName(server.name || "");
+    setDescription(server.description || "");
+    setAccent(server.accent || "#00D26A");
+    setIconUrl(server.iconUrl || "");
+    setBannerUrl(server.bannerUrl || "");
+    setIsPublic(Boolean(server.isPublic));
     setError("");
+    setTab("general");
+    if (server.source === "supabase") {
+      loadServerRoles(server.id).then(setRoles).catch(() => setRoles([]));
+    } else {
+      setRoles(server.roles || []);
+    }
   }, [server, open]);
 
   if (!open || !server) return null;
 
-  async function handleSave(e) {
+  async function handleSaveGeneral(e) {
     e.preventDefault();
     setSaving(true);
     setError("");
+    const patch = {
+      name: name.trim() || server.name,
+      description,
+      accent,
+      iconUrl,
+      bannerUrl,
+      isPublic,
+    };
     try {
-      await updateServerSettings(server.id, { isPublic, description });
-      if (onUpdated) onUpdated(server.id, { isPublic, description });
+      if (server.source === "supabase") {
+        await updateServerSettings(server.id, patch);
+      }
+      if (onUpdated) onUpdated(server.id, patch);
       onClose();
     } catch (err) {
       setError(err?.message || "Erro ao salvar configurações.");
@@ -312,9 +418,56 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
     }
   }
 
+  async function handleAddRole(e) {
+    e.preventDefault();
+    const clean = newRoleName.trim();
+    if (!clean) return;
+    setError("");
+    try {
+      if (server.source === "supabase") {
+        const created = await createServerRole({
+          serverId: server.id,
+          name: clean,
+          color: newRoleColor,
+          isAdmin: newRoleAdmin,
+        });
+        setRoles((prev) => [created, ...prev]);
+      } else {
+        const localRole = {
+          id: `r-${Date.now()}`,
+          name: clean,
+          color: newRoleColor,
+          isAdmin: newRoleAdmin,
+        };
+        const next = [localRole, ...roles];
+        setRoles(next);
+        if (onUpdated) onUpdated(server.id, { roles: next });
+      }
+      setNewRoleName("");
+      setNewRoleAdmin(false);
+    } catch (err) {
+      setError(err?.message || "Erro ao criar cargo.");
+    }
+  }
+
+  async function handleRemoveRole(roleId) {
+    try {
+      if (server.source === "supabase") {
+        await deleteServerRole(roleId);
+      }
+      const next = roles.filter((r) => r.id !== roleId);
+      setRoles(next);
+      if (server.source !== "supabase" && onUpdated) {
+        onUpdated(server.id, { roles: next });
+      }
+    } catch (err) {
+      setError(err?.message || "Erro ao remover cargo.");
+    }
+  }
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <span>Configurações — {server.name}</span>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar">
@@ -322,57 +475,222 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
           </button>
         </div>
 
-        <form onSubmit={handleSave} style={{ display: "grid", gap: 14 }}>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "10px 12px",
-              borderRadius: 10,
-              background: "rgba(255,255,255,0.04)",
-              cursor: "pointer",
-            }}
+        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+          <button
+            type="button"
+            className={`pill-btn ${tab === "general" ? "primary" : ""}`}
+            onClick={() => setTab("general")}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {isPublic ? <Globe size={18} color="#00D26A" /> : <Lock size={18} color="#FFD60A" />}
+            <Palette size={13} /> Geral & Visual
+          </button>
+          <button
+            type="button"
+            className={`pill-btn ${tab === "roles" ? "primary" : ""}`}
+            onClick={() => setTab("roles")}
+          >
+            <Shield size={13} /> Cargos ({roles.length})
+          </button>
+        </div>
+
+        {error && (
+          <div className="media-error" style={{ marginBottom: 10 }}>
+            {error}
+          </div>
+        )}
+
+        {tab === "general" ? (
+          <form onSubmit={handleSaveGeneral} style={{ display: "grid", gap: 12 }}>
+            <div>
+              <label className="field-label">Nome da comunidade</label>
+              <input
+                className="field-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="field-label">Descrição</label>
+              <input
+                className="field-input"
+                placeholder="Sobre o que é essa comunidade?"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 13 }}>Aparecer na aba Explorar</div>
-                <div style={{ fontSize: 11, opacity: 0.7 }}>
-                  {isPublic
-                    ? "Qualquer usuário pode encontrar e entrar"
-                    : "Comunidade privada (apenas por convite)"}
-                </div>
+                <label className="field-label">URL do ícone (opcional)</label>
+                <input
+                  className="field-input"
+                  placeholder="https://..."
+                  value={iconUrl}
+                  onChange={(e) => setIconUrl(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="field-label">URL do banner (opcional)</label>
+                <input
+                  className="field-input"
+                  placeholder="https://..."
+                  value={bannerUrl}
+                  onChange={(e) => setBannerUrl(e.target.value)}
+                />
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={isPublic}
-              onChange={(e) => setIsPublic(e.target.checked)}
-            />
-          </label>
 
-          <div>
-            <label className="field-label">Descrição da comunidade</label>
-            <input
-              className="field-input"
-              placeholder="Sobre o que é essa comunidade?"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+            <div>
+              <label className="field-label">Cor de destaque</label>
+              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                {ROLE_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setAccent(c)}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      background: c,
+                      border: accent === c ? "2px solid #fff" : "2px solid transparent",
+                      cursor: "pointer",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "10px 12px",
+                borderRadius: 10,
+                background: "rgba(255,255,255,0.04)",
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {isPublic ? <Globe size={18} color="#00D26A" /> : <Lock size={18} color="#FFD60A" />}
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>Aparecer na aba Explorar</div>
+                  <div style={{ fontSize: 11, opacity: 0.7 }}>
+                    {isPublic
+                      ? "Qualquer usuário pode encontrar e entrar"
+                      : "Comunidade privada (apenas por convite)"}
+                  </div>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(e) => setIsPublic(e.target.checked)}
+              />
+            </label>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="pill-btn" onClick={onClose}>
+                Cancelar
+              </button>
+              <button type="submit" className="pill-btn primary" disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            <form onSubmit={handleAddRole} style={{ display: "grid", gap: 8 }}>
+              <label className="field-label">Criar novo cargo</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  className="field-input"
+                  placeholder="ex: Moderador, VIP, Designer"
+                  value={newRoleName}
+                  onChange={(e) => setNewRoleName(e.target.value)}
+                  required
+                />
+                <button type="submit" className="pill-btn primary">
+                  <Plus size={14} /> Criar
+                </button>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {ROLE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setNewRoleColor(c)}
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        background: c,
+                        border: newRoleColor === c ? "2px solid #fff" : "2px solid transparent",
+                        cursor: "pointer",
+                      }}
+                    />
+                  ))}
+                </div>
+                <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={newRoleAdmin}
+                    onChange={(e) => setNewRoleAdmin(e.target.checked)}
+                  />
+                  Admin
+                </label>
+              </div>
+            </form>
+
+            <div style={{ display: "grid", gap: 6, maxHeight: 220, overflowY: "auto" }}>
+              {roles.length === 0 ? (
+                <div style={{ fontSize: 12, opacity: 0.6 }}>Nenhum cargo criado ainda.</div>
+              ) : (
+                roles.map((r) => (
+                  <div
+                    key={r.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      background: "rgba(255,255,255,0.04)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          background: r.color || "#FFD60A",
+                        }}
+                      />
+                      <span style={{ fontWeight: 700, fontSize: 13 }}>{r.name}</span>
+                      {r.isAdmin && (
+                        <span style={{ fontSize: 10, opacity: 0.75, padding: "1px 6px", borderRadius: 6, background: "rgba(255,214,10,0.16)", color: "#FFD60A" }}>
+                          ADMIN
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => handleRemoveRole(r.id)}
+                      aria-label="Excluir cargo"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-
-          {error && <div className="media-error">{error}</div>}
-
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            <button type="button" className="icon-btn" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        </form>
+        )}
       </div>
     </div>
   );
