@@ -770,7 +770,16 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             Diretrizes da Comunidade
           </a>
         </div>
-        <div>Gaio — Feito no Brasil</div>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span>Gaio —</span>
+          <svg width="16" height="11" viewBox="0 0 20 14" aria-hidden="true" style={{ borderRadius: 2 }}>
+            <rect width="20" height="14" rx="2.5" fill="#009C4B" />
+            <path d="M1.6 7 10 1.2 18.4 7 10 12.8Z" fill="#FFDF00" />
+            <circle cx="10" cy="7" r="3.6" fill="#163C98" />
+            <path d="M6.6 6.1Q10 5.8 13.2 8.4" stroke="white" strokeWidth=".85" fill="none" />
+          </svg>
+          <span>Feito no Brasil</span>
+        </div>
       </footer>
 
       {/* Modal limpo de Autenticação */}

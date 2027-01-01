@@ -67,7 +67,7 @@ export async function loadMyServers(userId) {
 
   let query = supabase
     .from("servers")
-    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, created_at")
+    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, category, boost_count, boost_level, created_at")
     .order("created_at", { ascending: true });
 
   if (memberServerIds.length > 0) {
@@ -104,6 +104,9 @@ export async function loadMyServers(userId) {
     inviteCode: s.invite_code || "",
     iconUrl: s.icon_url || "",
     bannerUrl: s.banner_url || "",
+    category: s.category || "entretenimento",
+    boostCount: s.boost_count || 0,
+    boostLevel: s.boost_level || 0,
     source: "supabase",
     channels: channels
       .filter((c) => c.server_id === s.id)
@@ -121,7 +124,7 @@ export async function loadExploreServers() {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data: servers, error } = await supabase
     .from("servers")
-    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, created_at")
+    .select("id, name, slug, icon_text, accent_color, owner_id, is_public, description, invite_code, icon_url, banner_url, category, boost_count, boost_level, created_at")
     .eq("is_public", true)
     .order("created_at", { ascending: false });
 
