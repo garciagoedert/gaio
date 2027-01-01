@@ -21,6 +21,80 @@ import {
 import { supabase } from "../lib/supabase";
 import Mascots from "./Mascots";
 
+const SHOP_VISUALS = {
+  "fundos-call-exclusivos": {
+    gradient: "linear-gradient(135deg, #1d7bff 0%, #4f46e5 55%, #0f172a 100%)",
+    emoji: "🌌",
+  },
+  "moldura-neon-azul": {
+    gradient: "linear-gradient(135deg, #06b6d4 0%, #2563eb 60%, #172554 100%)",
+    emoji: "💠",
+  },
+  "selo-pioneiro": {
+    gradient: "linear-gradient(135deg, #f59e0b 0%, #ea580c 60%, #431407 100%)",
+    emoji: "🏅",
+  },
+  "tema-aurora-perfil": {
+    gradient: "linear-gradient(135deg, #10b981 0%, #0d9488 55%, #042f2e 100%)",
+    emoji: "✨",
+  },
+  "reacao-mascote-animada": {
+    gradient: "linear-gradient(135deg, #8b5cf6 0%, #6366f1 55%, #1e1b4b 100%)",
+    emoji: "🎉",
+  },
+  "gaio-plus-7d": {
+    gradient: "linear-gradient(135deg, #eab308 0%, #d97706 60%, #422006 100%)",
+    emoji: "⚡",
+  },
+  "icone-app-dourado": {
+    gradient: "linear-gradient(135deg, #facc15 0%, #f97316 55%, #451a03 100%)",
+    emoji: "👑",
+  },
+  "gaio-plus-30d": {
+    gradient: "linear-gradient(135deg, #00d26a 0%, #1d7bff 60%, #0f172a 100%)",
+    emoji: "🚀",
+  },
+};
+
+const EXTRA_CATALOG_ITEMS = [
+  {
+    id: "visual-moldura-neon",
+    slug: "moldura-neon-azul",
+    title: "Moldura Neon Azul",
+    description: "Anel luminoso em volta do seu avatar nas comunidades e DMs.",
+    category: "visual",
+    cost_xp: 200,
+    badge_label: "VISUAL",
+  },
+  {
+    id: "visual-tema-aurora",
+    slug: "tema-aurora-perfil",
+    title: "Tema Aurora no Perfil",
+    description: "Banner com brilho esmeralda e azul no topo da sua página.",
+    category: "perfil",
+    cost_xp: 300,
+    badge_label: "NOVO",
+  },
+  {
+    id: "visual-reacao-mascote",
+    slug: "reacao-mascote-animada",
+    title: "Pacote Mascote Animado",
+    description: "Efeitos extras do mascote azul quando você recebe mensagens.",
+    category: "perfil",
+    cost_xp: 350,
+    badge_label: "DIVERSÃO",
+  },
+  {
+    id: "visual-icone-dourado",
+    slug: "icone-app-dourado",
+    title: "Emblema Dourado Gaio",
+    description: "Selo especial dourado exibido ao lado do seu nome.",
+    category: "beneficio",
+    cost_xp: 600,
+    badge_label: "RARO",
+  },
+];
+
 const cardStyle = (extra = {}) => ({
   background: "var(--bg-elevated)",
   border: "1px solid var(--border)",
@@ -274,43 +348,106 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
 
         {section === "shop" && (
           <div style={{ display: "grid", gap: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-              <div>
-                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Lojinha de XP</h1>
-                <p style={{ margin: "3px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                  Troque seu XP acumulado por benefícios exclusivos e brindes.
+            <div
+              style={cardStyle({
+                padding: "22px 24px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 16,
+                background:
+                  "linear-gradient(120deg, rgba(29,123,255,0.22), rgba(139,92,246,0.16) 50%, rgba(0,210,106,0.12)), var(--bg-elevated)",
+              })}
+            >
+              <div style={{ display: "grid", gap: 6, maxWidth: 480 }}>
+                <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: 0.6, color: "#ffd60a", textTransform: "uppercase" }}>
+                  Loja Oficial Gaio
+                </span>
+                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>Lojinha de XP</h1>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--text-soft)", lineHeight: 1.5 }}>
+                  Itens visuais leves, selos exclusivos e dias de Gaio Plus para trocar pelo seu XP acumulado.
                 </p>
               </div>
-              <div style={{ padding: "8px 14px", borderRadius: 999, background: "rgba(255,214,10,0.15)", color: "#ffd60a", fontWeight: 900, fontSize: 13 }}>
-                Saldo: {xpBalance} XP
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ transform: "scale(0.75)", transformOrigin: "right center" }}>
+                  <Mascots hero />
+                </div>
+                <div style={{ padding: "10px 16px", borderRadius: 999, background: "rgba(255,214,10,0.16)", border: "1px solid rgba(255,214,10,0.35)", color: "#ffd60a", fontWeight: 900, fontSize: 14, whiteSpace: "nowrap" }}>
+                  {xpBalance} XP
+                </div>
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-              {shopItems.map((item) => {
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 14 }}>
+              {[
+                ...shopItems,
+                ...EXTRA_CATALOG_ITEMS.filter((ex) => !shopItems.some((s) => s.slug === ex.slug)),
+              ].map((item) => {
                 const canAfford = xpBalance >= item.cost_xp;
+                const vis = SHOP_VISUALS[item.slug] || {
+                  gradient: "linear-gradient(135deg, #1d7bff 0%, #0f172a 100%)",
+                  emoji: "🎁",
+                };
                 return (
-                  <div key={item.id} style={cardStyle({ display: "grid", gap: 10 })}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <Gift size={20} color="#1d7bff" />
+                  <div
+                    key={item.id}
+                    style={{
+                      background: "var(--bg-elevated)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 16,
+                      overflow: "hidden",
+                      display: "grid",
+                      gridTemplateRows: "104px 1fr",
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: vis.gradient,
+                        padding: "12px 14px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        position: "relative",
+                      }}
+                    >
+                      <span style={{ fontSize: 34, lineHeight: 1, filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.35))", marginTop: 18 }}>
+                        {vis.emoji}
+                      </span>
                       {item.badge_label && (
-                        <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(29,123,255,0.16)", color: "#1d7bff" }}>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 900,
+                            padding: "3px 9px",
+                            borderRadius: 999,
+                            background: "rgba(9,14,18,0.55)",
+                            border: "1px solid rgba(255,255,255,0.22)",
+                            color: "#fff",
+                          }}
+                        >
                           {item.badge_label}
                         </span>
                       )}
                     </div>
-                    <strong style={{ fontSize: 15 }}>{item.title}</strong>
-                    <p style={{ margin: 0, fontSize: 12, color: "var(--text-soft)", lineHeight: 1.5 }}>{item.description}</p>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                      <strong style={{ fontSize: 14, color: "#ffd60a" }}>{item.cost_xp} XP</strong>
-                      <button
-                        className={`pill-btn ${canAfford ? "primary" : ""}`}
-                        disabled={!canAfford}
-                        onClick={() => handleRedeem(item)}
-                        style={{ opacity: canAfford ? 1 : 0.45 }}
-                      >
-                        Resgatar
-                      </button>
+                    <div style={{ padding: 16, display: "grid", gap: 8, alignContent: "space-between" }}>
+                      <div style={{ display: "grid", gap: 5 }}>
+                        <strong style={{ fontSize: 15 }}>{item.title}</strong>
+                        <p style={{ margin: 0, fontSize: 12, color: "var(--text-soft)", lineHeight: 1.45 }}>
+                          {item.description}
+                        </p>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                        <strong style={{ fontSize: 14, color: "#ffd60a" }}>{item.cost_xp} XP</strong>
+                        <button
+                          className={`pill-btn ${canAfford ? "primary" : ""}`}
+                          disabled={!canAfford}
+                          onClick={() => handleRedeem(item)}
+                          style={{ opacity: canAfford ? 1 : 0.45 }}
+                        >
+                          Resgatar
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
