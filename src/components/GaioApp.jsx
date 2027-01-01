@@ -60,6 +60,7 @@ import {
   deleteSupabaseMessage,
   loadMyInvites,
   uploadMediaFile,
+  boostCommunity,
 } from "../lib/gaioApi";
 
 const STORAGE_KEY = "gaio_state_v2";
@@ -995,6 +996,41 @@ export default function GaioApp() {
             >
               {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
             </button>
+            {activeView === "community" && activeServer?.source === "supabase" && (
+              <button
+                className="pill-btn"
+                title="Impulsionar esta comunidade (Nível 1: ícone animado · Nível 2: banner animado)"
+                onClick={async () => {
+                  try {
+                    let res;
+                    try {
+                      res = await boostCommunity(activeServer.id, "admin");
+                    } catch (adminErr) {
+                      const msg = adminErr?.message || "";
+                      if (/not_admin|unauthorized|permission|admin/i.test(msg)) {
+                        res = await boostCommunity(activeServer.id, "xp");
+                      } else {
+                        throw adminErr;
+                      }
+                    }
+                    const nextCount = res?.boost_count ?? (activeServer.boostCount || 0) + 1;
+                    const nextLevel = res?.boost_level ?? (activeServer.boostLevel || 0);
+                    setServers((prev) =>
+                      prev.map((s) =>
+                        s.id === activeServer.id
+                          ? { ...s, boostCount: nextCount, boostLevel: nextLevel }
+                          : s
+                      )
+                    );
+                  } catch (err) {
+                    window.alert(err?.message || "Não foi possível impulsionar esta comunidade.");
+                  }
+                }}
+                style={{ borderColor: "rgba(168,85,247,0.45)", color: "#e9d5ff" }}
+              >
+                ⚡ Impulsionar{activeServer.boostCount > 0 ? ` (${activeServer.boostCount})` : ""}
+              </button>
+            )}
             <button
               className="pill-btn"
               title="Conhecer o Gaio Plus"
