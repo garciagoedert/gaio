@@ -122,7 +122,21 @@ export default function GaioApp() {
       if (raw) {
         const saved = JSON.parse(raw);
         if (Array.isArray(saved.servers) && saved.servers.length) setServers(saved.servers);
-        if (Array.isArray(saved.members)) setMembers(saved.members);
+        if (Array.isArray(saved.members)) {
+          const seen = new Set();
+          const deduped = [];
+          for (const m of saved.members) {
+            const key = (m.tag || m.handle || m.name || m.id).toLowerCase();
+            if (m.id === saved.currentUserId) {
+              deduped.unshift(m);
+              seen.add(key);
+            } else if (!seen.has(key)) {
+              deduped.push(m);
+              seen.add(key);
+            }
+          }
+          setMembers(deduped);
+        }
         if (saved.currentUserId) setCurrentUserId(saved.currentUserId);
         if (saved.messagesByChannel) setMessagesByChannel(saved.messagesByChannel);
         if (saved.voiceState) setVoiceState(saved.voiceState);

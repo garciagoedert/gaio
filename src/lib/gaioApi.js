@@ -138,6 +138,26 @@ export async function loadExploreServers() {
   }));
 }
 
+export async function ensureMyProfile() {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  const user = data?.user;
+  if (!user) return null;
+  const displayName =
+    user.user_metadata?.display_name || user.email?.split("@")[0] || "Usuário";
+  const username =
+    user.user_metadata?.username ||
+    user.email?.split("@")[0]?.toLowerCase().replace(/[^a-z0-9_]/g, "") ||
+    `user_${user.id.slice(0, 6)}`;
+  await supabase.from("profiles").upsert({
+    id: user.id,
+    username,
+    display_name: displayName,
+    status: "online",
+  });
+  return user.id;
+}
+
 export async function createSupabaseServer({
   name,
   accent,
@@ -146,6 +166,7 @@ export async function createSupabaseServer({
   description = "",
 }) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  await ensureMyProfile();
   const cleanName = name.trim();
   const slugBase = cleanName
     .toLowerCase()
