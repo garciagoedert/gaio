@@ -723,3 +723,153 @@ export async function updateReportStatus(reportId, status) {
     .eq("id", reportId);
   if (error) throw error;
 }
+
+/* ---------- Administração: Usuários ---------- */
+
+export async function loadAdminUsers() {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const full = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_color, status, is_platform_admin, plan, plus_since, account_status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (!full.error) return full.data || [];
+
+  // Fallback caso migration_v7 ainda não tenha sido aplicada
+  const fallback = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_color, status, is_platform_admin, plan, plus_since, created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (fallback.error) throw fallback.error;
+  return (fallback.data || []).map((u) => ({ ...u, account_status: "active" }));
+}
+
+export async function updateAdminUser(userId, patch) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/* ---------- Administração: Pagamentos Gaio Plus ---------- */
+
+export async function loadPlusPayments() {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("plus_payments")
+    .select("id, user_id, plan, amount_cents, currency, status, provider, external_id, notes, paid_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    if (error.code === "42P01" || String(error.message || "").includes("plus_payments")) {
+      return [];
+    }
+    throw error;
+  }
+  return data || [];
+}
+
+export async function createPlusPayment(payment) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { data, error } = await supabase
+    .from("plus_payments")
+    .insert({
+      user_id: payment.user_id || null,
+      plan: "plus",
+      amount_cents: Number(payment.amount_cents) || 1490,
+      currency: payment.currency || "BRL",
+      status: payment.status || "pending",
+      provider: payment.provider || "manual",
+      external_id: (payment.external_id || "").trim(),
+      notes: (payment.notes || "").trim(),
+      paid_at: payment.status === "paid" ? new Date().toISOString() : null,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updatePlusPaymentStatus(paymentId, status) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const patch = {
+    status,
+    paid_at: status === "paid" ? new Date().toISOString() : null,
+  };
+  const { data, error } = await supabase
+    .from("plus_payments")
+    .update(patch)
+    .eq("id", paymentId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/* ---------- Webmail @gaio.app ---------- */
+
+export async function loadWebmailMessages(folder = "inbox", mailbox = null) {
+  if (!isSupabaseConfigured || !supabase) return { messages: [], tableReady: false };
+  let query = supabase
+    .from("webmail_messages")
+    .select("id, folder, mailbox, from_address, to_address, cc_address, subject, body, is_read, is_starred, created_at")
+    .eq("folder", folder)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (mailbox && mailbox !== "all") {
+    query = query.eq("mailbox", mailbox);
+  }
+  const { data, error } = await query;
+  if (error) {
+    if (error.code === "42P01" || String(error.message || "").includes("webmail_messages")) {
+      return { messages: [], tableReady: false };
+    }
+    throw error;
+  }
+  return { messages: data || [], tableReady: true };
+}
+
+export async function createWebmailMessage(msg) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { data, error } = await supabase
+    .from("webmail_messages")
+    .insert({
+      folder: msg.folder || "sent",
+      mailbox: msg.mailbox || "contato@gaio.app",
+      from_address: msg.from_address,
+      to_address: msg.to_address,
+      cc_address: (msg.cc_address || "").trim(),
+      subject: (msg.subject || "").trim() || "(Sem assunto)",
+      body: msg.body || "",
+      is_read: msg.folder !== "inbox",
+      is_starred: Boolean(msg.is_starred),
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateWebmailMessage(id, patch) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { data, error } = await supabase
+    .from("webmail_messages")
+    .update(patch)
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteWebmailMessage(id) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { error } = await supabase.from("webmail_messages").delete().eq("id", id);
+  if (error) throw error;
+}
