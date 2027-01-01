@@ -34,6 +34,7 @@ import {
 } from "../lib/mockData";
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
+import ExploreView from "./ExploreView";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import {
   loadMyServers,
@@ -101,7 +102,9 @@ export default function GaioApp() {
   const rafRef = useRef(null);
 
   // Modais
-  const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "explore" | "invite" | "settings" | null
+  const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
+  const [activeView, setActiveView] = useState("server"); // "server" | "explore"
+  const [exploreSection, setExploreSection] = useState("all"); // "all" | "communities" | "news" | "sponsors"
   const [pendingInvitesCount, setPendingInvitesCount] = useState(0);
   const [newServerName, setNewServerName] = useState("");
   const [newServerAccent, setNewServerAccent] = useState("#00D26A");
@@ -368,6 +371,7 @@ export default function GaioApp() {
   }
 
   function handleSelectServer(srv) {
+    setActiveView("server");
     setActiveServerId(srv.id);
     const first = srv.channels.find((c) => c.type === "text") || srv.channels[0];
     if (first) setActiveChannelId(first.id);
@@ -749,16 +753,46 @@ export default function GaioApp() {
         </button>
 
         <button
-          className="server-btn server-add"
-          title="Explorar comunidades públicas"
-          onClick={() => setModal("explore")}
+          className={`server-btn server-add ${activeView === "explore" ? "active" : ""}`}
+          title="Explorar o Gaio"
+          onClick={() => setActiveView("explore")}
         >
           <Compass size={20} strokeWidth={2.2} />
         </button>
       </aside>
 
-      {/* Sidebar de Canais */}
+      {/* Sidebar de Canais / Navegação do Explorar */}
       <aside className="channel-sidebar" aria-label="Canais">
+        {activeView === "explore" ? (
+          <>
+            <div className="server-header">
+              <span className="server-title">Explorar</span>
+              <span className="server-badge">HUB</span>
+            </div>
+            <nav className="channel-list">
+              <div className="cat-group">
+                <div className="cat-label"><span>DESCOBRIR</span></div>
+                {[
+                  { id: "all", label: "Visão geral" },
+                  { id: "communities", label: "Comunidades públicas" },
+                  { id: "news", label: "Novidades do Gaio" },
+                  { id: "sponsors", label: "Patrocinadores" },
+                ].map((item) => (
+                  <div key={item.id} className="channel-row">
+                    <button
+                      className={`channel-item ${exploreSection === item.id ? "active" : ""}`}
+                      onClick={() => setExploreSection(item.id)}
+                    >
+                      <Compass size={15} />
+                      <span>{item.label}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </nav>
+          </>
+        ) : (
+          <>
         {activeServer.bannerUrl && (
           <div style={{ width: "100%", height: 76, overflow: "hidden", flexShrink: 0 }}>
             <img
@@ -845,9 +879,17 @@ export default function GaioApp() {
                             <div key={uid} className="voice-occupant">
                               <span
                                 className={`mini-avatar ${speaking ? "speaking" : ""}`}
-                                style={{ background: member.avatarBg }}
+                                style={{ background: member.avatarBg, overflow: "hidden" }}
                               >
-                                {member.avatarText}
+                                {member.avatarUrl ? (
+                                  <img
+                                    src={member.avatarUrl}
+                                    alt={member.name}
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  />
+                                ) : (
+                                  member.avatarText
+                                )}
                               </span>
                               <span>{member.name}</span>
                             </div>
@@ -882,6 +924,8 @@ export default function GaioApp() {
             </button>
           </div>
         )}
+          </>
+        )}
 
         {/* Painel do Usuário */}
         <div className="user-panel">
@@ -890,8 +934,16 @@ export default function GaioApp() {
             title="Trocar ou criar usuário"
             onClick={() => setModal("users")}
           >
-            <div className="avatar" style={{ background: currentUser.avatarBg }}>
-              {currentUser.avatarText}
+            <div className="avatar" style={{ background: currentUser.avatarBg, overflow: "hidden" }}>
+              {currentUser.avatarUrl ? (
+                <img
+                  src={currentUser.avatarUrl}
+                  alt={currentUser.name}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              ) : (
+                currentUser.avatarText
+              )}
               <span className={`status-dot ${currentUser.status}`} />
             </div>
             <div>
@@ -970,7 +1022,21 @@ export default function GaioApp() {
           </div>
         </header>
 
-        {isVoiceView ? (
+        {activeView === "explore" ? (
+          <ExploreView
+            user={currentUser}
+            joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
+            initialSection={exploreSection}
+            onJoined={async (serverId) => {
+              await refreshSupabaseServers(currentUser?.id, serverId);
+              setActiveView("server");
+            }}
+            onOpenServer={(serverId) => {
+              const target = servers.find((s) => s.id === serverId);
+              if (target) handleSelectServer(target);
+            }}
+          />
+        ) : isVoiceView ? (
           <section className="voice-stage" aria-label="Palco de voz">
             {mediaError && <div className="media-error">{mediaError}</div>}
 
@@ -995,9 +1061,17 @@ export default function GaioApp() {
                     ) : (
                       <div
                         className="tile-avatar"
-                        style={{ background: member.avatarBg }}
+                        style={{ background: member.avatarBg, overflow: "hidden" }}
                       >
-                        {member.avatarText}
+                        {member.avatarUrl ? (
+                          <img
+                            src={member.avatarUrl}
+                            alt={member.name}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        ) : (
+                          member.avatarText
+                        )}
                       </div>
                     )}
                     <div className="tile-name">
@@ -1082,9 +1156,17 @@ export default function GaioApp() {
                   <article key={msg.id} className="msg-row">
                     <div
                       className="avatar"
-                      style={{ background: author.avatarBg }}
+                      style={{ background: author.avatarBg, overflow: "hidden" }}
                     >
-                      {author.avatarText}
+                      {author.avatarUrl ? (
+                        <img
+                          src={author.avatarUrl}
+                          alt={author.name}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      ) : (
+                        author.avatarText
+                      )}
                     </div>
                     <div className="msg-body">
                       <div className="msg-meta">
