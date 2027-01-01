@@ -1332,7 +1332,24 @@ button {
 /* Mascotes animados do Gaio ("Gaiolos") */
 @keyframes gaioFloat {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes gaioTilt {
+  0%, 100% { transform: rotate(-4deg) translateY(0px); }
+  50% { transform: rotate(4deg) translateY(-5px); }
+}
+
+@keyframes gaioBounce {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  45% { transform: translateY(-10px) scaleY(1.04); }
+  85% { transform: translateY(2px) scaleY(0.95); }
+}
+
+@keyframes gaioWiggle {
+  0%, 100% { transform: translateX(0px) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-3deg); }
+  75% { transform: translateX(3px) rotate(3deg); }
 }
 
 @keyframes gaioBlink {
@@ -1340,13 +1357,34 @@ button {
   46% { transform: scaleY(0.12); }
 }
 
+@keyframes gaioBlinkDouble {
+  0%, 38%, 42%, 46%, 50%, 100% { transform: scaleY(1); }
+  40%, 48% { transform: scaleY(0.12); }
+}
+
 .gaio-mascot {
   display: inline-block;
   animation: gaioFloat 3.2s ease-in-out infinite;
+}
+
+.gaio-mascot.tilt {
+  animation: gaioTilt 3.6s ease-in-out infinite;
+}
+
+.gaio-mascot.bounce {
+  animation: gaioBounce 2.8s ease-in-out infinite;
+}
+
+.gaio-mascot.wiggle {
+  animation: gaioWiggle 3.4s ease-in-out infinite;
 }
 
 .gaio-mascot-eye {
   transform-box: fill-box;
   transform-origin: center;
   animation: gaioBlink 4.2s ease-in-out infinite;
+}
+
+.gaio-mascot-eye.double {
+  animation: gaioBlinkDouble 5.1s ease-in-out infinite;
 }

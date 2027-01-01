@@ -735,29 +735,61 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             justifyItems: "center",
           }}
         >
-          <div style={{ display: "flex", gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
-            {[
-              { color: "#00D26A", delay: "0s" },
-              { color: "#5865F2", delay: "0.4s" },
-              { color: "#FFD60A", delay: "0.8s" },
-              { color: "#F472B6", delay: "1.2s" },
-            ].map((m, i) => (
-              <svg
-                key={i}
-                width="54"
-                height="54"
-                viewBox="0 0 120 120"
-                className="gaio-mascot"
-                style={{ animationDelay: m.delay, filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
-              >
-                <rect x="14" y="18" width="92" height="84" rx="38" fill={m.color} />
-                <ellipse cx="44" cy="56" rx="8" ry="12" fill="#0f172a" className="gaio-mascot-eye" style={{ animationDelay: m.delay }} />
-                <ellipse cx="76" cy="56" rx="8" ry="12" fill="#0f172a" className="gaio-mascot-eye" style={{ animationDelay: m.delay }} />
-                <circle cx="46" cy="51" r="3" fill="#fff" />
-                <circle cx="78" cy="51" r="3" fill="#fff" />
-                <path d="M46 76 Q60 88 74 76" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" fill="none" />
-              </svg>
-            ))}
+          <div style={{ display: "flex", gap: 18, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+            {/* Quadrado arredondado (lavanda) - olhos redondos escuros, inclina */}
+            <svg
+              width="58"
+              height="58"
+              viewBox="0 0 120 120"
+              className="gaio-mascot tilt"
+              style={{ animationDelay: "0s", filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
+            >
+              <rect x="16" y="16" width="88" height="88" rx="26" fill="#C4B5FD" />
+              <circle cx="44" cy="58" r="12" fill="#1E1B4B" className="gaio-mascot-eye" style={{ animationDelay: "0.2s" }} />
+              <circle cx="76" cy="58" r="12" fill="#1E1B4B" className="gaio-mascot-eye" style={{ animationDelay: "0.2s" }} />
+            </svg>
+
+            {/* Cubinho alto (roxo) - olhos ovalados claros, quica */}
+            <svg
+              width="58"
+              height="58"
+              viewBox="0 0 120 120"
+              className="gaio-mascot bounce"
+              style={{ animationDelay: "0.35s", filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
+            >
+              <rect x="18" y="12" width="84" height="96" rx="22" fill="#7C3AED" />
+              <ellipse cx="44" cy="70" rx="10" ry="14" transform="rotate(-12 44 70)" fill="#FEF3C7" className="gaio-mascot-eye double" style={{ animationDelay: "0.8s" }} />
+              <ellipse cx="76" cy="70" rx="10" ry="14" transform="rotate(12 76 70)" fill="#FEF3C7" className="gaio-mascot-eye double" style={{ animationDelay: "0.8s" }} />
+            </svg>
+
+            {/* Hexágono (verde) - olhos de traço, balança */}
+            <svg
+              width="58"
+              height="58"
+              viewBox="0 0 120 120"
+              className="gaio-mascot wiggle"
+              style={{ animationDelay: "0.6s", filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
+            >
+              <polygon points="36,14 84,14 108,60 84,106 36,106 12,60" fill="#10B981" stroke="#10B981" strokeWidth="14" strokeLinejoin="round" />
+              <rect x="26" y="54" width="18" height="8" rx="4" fill="#FEF3C7" className="gaio-mascot-eye" style={{ animationDelay: "1.4s" }} />
+              <rect x="52" y="54" width="18" height="8" rx="4" fill="#FEF3C7" className="gaio-mascot-eye" style={{ animationDelay: "1.4s" }} />
+            </svg>
+
+            {/* Nuvem (verde-água) - olhos grandes claros, flutua */}
+            <svg
+              width="62"
+              height="58"
+              viewBox="0 0 120 120"
+              className="gaio-mascot"
+              style={{ animationDelay: "0.9s", filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
+            >
+              <path
+                d="M34 86 C18 86 12 72 20 58 C18 42 32 30 48 34 C56 18 80 18 88 36 C104 38 112 56 102 72 C104 86 90 94 74 92 C66 102 46 102 34 86 Z"
+                fill="#00D26A"
+              />
+              <circle cx="46" cy="64" r="12" fill="#FEF3C7" className="gaio-mascot-eye double" style={{ animationDelay: "0.5s" }} />
+              <circle cx="76" cy="64" r="12" fill="#FEF3C7" className="gaio-mascot-eye double" style={{ animationDelay: "0.5s" }} />
+            </svg>
           </div>
           <h2 style={{ margin: 0, fontSize: "clamp(26px, 3.5vw, 40px)", fontWeight: 900, textTransform: "uppercase" }}>
             Pronto para reunir sua galera?
