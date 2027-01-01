@@ -735,6 +735,30 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             justifyItems: "center",
           }}
         >
+          <div style={{ display: "flex", gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+            {[
+              { color: "#00D26A", delay: "0s" },
+              { color: "#5865F2", delay: "0.4s" },
+              { color: "#FFD60A", delay: "0.8s" },
+              { color: "#F472B6", delay: "1.2s" },
+            ].map((m, i) => (
+              <svg
+                key={i}
+                width="54"
+                height="54"
+                viewBox="0 0 120 120"
+                className="gaio-mascot"
+                style={{ animationDelay: m.delay, filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.28))" }}
+              >
+                <rect x="14" y="18" width="92" height="84" rx="38" fill={m.color} />
+                <ellipse cx="44" cy="56" rx="8" ry="12" fill="#0f172a" className="gaio-mascot-eye" style={{ animationDelay: m.delay }} />
+                <ellipse cx="76" cy="56" rx="8" ry="12" fill="#0f172a" className="gaio-mascot-eye" style={{ animationDelay: m.delay }} />
+                <circle cx="46" cy="51" r="3" fill="#fff" />
+                <circle cx="78" cy="51" r="3" fill="#fff" />
+                <path d="M46 76 Q60 88 74 76" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" fill="none" />
+              </svg>
+            ))}
+          </div>
           <h2 style={{ margin: 0, fontSize: "clamp(26px, 3.5vw, 40px)", fontWeight: 900, textTransform: "uppercase" }}>
             Pronto para reunir sua galera?
           </h2>

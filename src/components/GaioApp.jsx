@@ -29,8 +29,10 @@ import {
   Moon,
   Paperclip,
   Flag,
+  Smile,
 } from "lucide-react";
 import MessageContent from "./MessageContent";
+import MediaPicker from "./MediaPicker";
 import ReportModal from "./ReportModal";
 import PlusModal from "./PlusModal";
 import {
@@ -93,6 +95,7 @@ export default function GaioApp() {
   const [activeChannelId, setActiveChannelId] = useState("c-geral");
   const [messagesByChannel, setMessagesByChannel] = useState(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
+  const [showPicker, setShowPicker] = useState(false);
   const [voiceState, setVoiceState] = useState(INITIAL_VOICE_STATE);
   const [connectedVoiceId, setConnectedVoiceId] = useState(null);
   const [muted, setMuted] = useState(false);
@@ -1376,7 +1379,65 @@ export default function GaioApp() {
             </section>
 
             <form className="composer-wrap" onSubmit={handleSendMessage}>
-              <div className="composer-box">
+              <div className="composer-box" style={{ position: "relative" }}>
+                {showPicker && (
+                  <MediaPicker
+                    onClose={() => setShowPicker(false)}
+                    onSelectEmoji={(em) => setDraft((d) => d + em)}
+                    onSelectSticker={async (id) => {
+                      setShowPicker(false);
+                      if (!activeChannel?.id) return;
+                      const token = `[sticker:${id}]`;
+                      const nowTime = new Date().toLocaleTimeString("pt-BR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      });
+                      const localMsg = {
+                        id: `m-${Date.now()}`,
+                        authorId: currentUser.id,
+                        text: token,
+                        time: nowTime,
+                      };
+                      if (isSupabaseConfigured && supabase && activeServer?.source === "supabase") {
+                        await sendSupabaseMessage({
+                          channelId: activeChannel.id,
+                          authorId: currentUser.id,
+                          content: token,
+                        });
+                      }
+                      setMessagesByChannel((prev) => ({
+                        ...prev,
+                        [activeChannel.id]: [...(prev[activeChannel.id] || []), localMsg],
+                      }));
+                    }}
+                    onSelectGif={async (url) => {
+                      setShowPicker(false);
+                      if (!activeChannel?.id) return;
+                      const token = `[img:${url}]`;
+                      const nowTime = new Date().toLocaleTimeString("pt-BR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      });
+                      const localMsg = {
+                        id: `m-${Date.now()}`,
+                        authorId: currentUser.id,
+                        text: token,
+                        time: nowTime,
+                      };
+                      if (isSupabaseConfigured && supabase && activeServer?.source === "supabase") {
+                        await sendSupabaseMessage({
+                          channelId: activeChannel.id,
+                          authorId: currentUser.id,
+                          content: token,
+                        });
+                      }
+                      setMessagesByChannel((prev) => ({
+                        ...prev,
+                        [activeChannel.id]: [...(prev[activeChannel.id] || []), localMsg],
+                      }));
+                    }}
+                  />
+                )}
                 <label
                   className="icon-btn"
                   title="Anexar imagem, áudio ou arquivo"
@@ -1428,6 +1489,16 @@ export default function GaioApp() {
                   placeholder={`Conversar em #${activeChannel.name} como ${currentUser.name}`}
                   aria-label="Mensagem"
                 />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setShowPicker((v) => !v)}
+                  title="GIFs, Stickers e Emojis"
+                  aria-label="GIFs, Stickers e Emojis"
+                  style={{ flexShrink: 0 }}
+                >
+                  <Smile size={16} />
+                </button>
                 <button type="submit" className="send-btn" title="Enviar">
                   <Send size={15} strokeWidth={2.4} />
                 </button>

@@ -11,8 +11,10 @@ import {
   Trash2,
   Clock,
   Paperclip,
+  Smile,
 } from "lucide-react";
 import MessageContent from "./MessageContent";
+import MediaPicker from "./MediaPicker";
 import {
   loadFriendships,
   sendFriendRequest,
@@ -43,6 +45,7 @@ export default function FriendsView({
   const [messages, setMessages] = useState([]);
   const [dmLoading, setDmLoading] = useState(false);
   const [draft, setDraft] = useState("");
+  const [showPicker, setShowPicker] = useState(false);
 
   async function refresh() {
     if (!user?.id || !String(user.id).includes("-")) {
@@ -214,6 +217,7 @@ export default function FriendsView({
         >
           <div
             style={{
+              position: "relative",
               display: "flex",
               alignItems: "center",
               gap: 10,
@@ -224,6 +228,40 @@ export default function FriendsView({
               boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
             }}
           >
+            {showPicker && (
+              <MediaPicker
+                onClose={() => setShowPicker(false)}
+                onSelectEmoji={(em) => setDraft((d) => d + em)}
+                onSelectSticker={async (id) => {
+                  setShowPicker(false);
+                  if (!selectedFriend?.id || !user?.id) return;
+                  try {
+                    const msg = await sendDirectMessage({
+                      senderId: user.id,
+                      receiverId: selectedFriend.id,
+                      content: `[sticker:${id}]`,
+                    });
+                    if (msg) setMessages((prev) => [...prev, msg]);
+                  } catch (err) {
+                    setError(err?.message || "Erro ao enviar sticker.");
+                  }
+                }}
+                onSelectGif={async (url) => {
+                  setShowPicker(false);
+                  if (!selectedFriend?.id || !user?.id) return;
+                  try {
+                    const msg = await sendDirectMessage({
+                      senderId: user.id,
+                      receiverId: selectedFriend.id,
+                      content: `[img:${url}]`,
+                    });
+                    if (msg) setMessages((prev) => [...prev, msg]);
+                  } catch (err) {
+                    setError(err?.message || "Erro ao enviar GIF.");
+                  }
+                }}
+              />
+            )}
             <label
               className="icon-btn"
               title="Anexar imagem, áudio ou arquivo"
@@ -267,6 +305,16 @@ export default function FriendsView({
                 minWidth: 0,
               }}
             />
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowPicker((v) => !v)}
+              aria-label="GIFs, Stickers e Emojis"
+              title="GIFs, Stickers e Emojis"
+              style={{ flexShrink: 0 }}
+            >
+              <Smile size={16} />
+            </button>
             <button
               type="submit"
               className="send-btn"

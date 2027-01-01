@@ -1328,3 +1328,25 @@ button {
     display: none;
   }
 }
+
+/* Mascotes animados do Gaio ("Gaiolos") */
+@keyframes gaioFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes gaioBlink {
+  0%, 44%, 48%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(0.12); }
+}
+
+.gaio-mascot {
+  display: inline-block;
+  animation: gaioFloat 3.2s ease-in-out infinite;
+}
+
+.gaio-mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gaioBlink 4.2s ease-in-out infinite;
+}

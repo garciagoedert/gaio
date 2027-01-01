@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Download, Music } from "lucide-react";
+import { GAIO_STICKERS, GaioStickerArt } from "./MediaPicker";
 
 function extractYoutubeId(url) {
   try {
@@ -26,11 +27,19 @@ export default function MessageContent({ content }) {
   if (!raw) return null;
 
   const images = [];
+  const stickers = [];
   const audios = [];
   const files = [];
   const youtubeIds = [];
 
   let text = raw;
+
+  // [sticker:ID]
+  text = text.replace(/\[sticker:([^\]]+)\]/g, (_, id) => {
+    const found = GAIO_STICKERS.find((s) => s.id === id.trim());
+    if (found) stickers.push(found);
+    return "";
+  });
 
   // [img:URL]
   text = text.replace(/\[img:([^\]]+)\]/g, (_, url) => {
@@ -104,6 +113,12 @@ export default function MessageContent({ content }) {
             allowFullScreen
             style={{ width: "100%", height: "100%", border: 0 }}
           />
+        </div>
+      ))}
+
+      {stickers.map((s, idx) => (
+        <div key={idx} style={{ padding: "4px 0" }}>
+          <GaioStickerArt sticker={s} size={112} />
         </div>
       ))}
 
