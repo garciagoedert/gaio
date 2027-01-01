@@ -735,13 +735,25 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
   }
 
   async function handleBoostServer() {
-    if (!server?.id || server.source !== "supabase") return;
+    if (!server?.id || server.source !== "supabase") {
+      setError("Apenas comunidades salvas no servidor podem receber impulsos.");
+      return;
+    }
     setBoosting(true);
     setError("");
     try {
-      const res = await boostCommunity(server.id, "admin").catch(() =>
-        boostCommunity(server.id, "xp")
-      );
+      let res;
+      try {
+        res = await boostCommunity(server.id, "admin");
+      } catch (adminErr) {
+        console.warn("Admin boost fallback:", adminErr);
+        const msg = adminErr?.message || "";
+        if (/not_admin|unauthorized|permission|admin/i.test(msg)) {
+          res = await boostCommunity(server.id, "xp");
+        } else {
+          throw adminErr;
+        }
+      }
       const nextCount = res?.boost_count ?? boostCount + 1;
       const nextLevel = res?.boost_level ?? boostLevel;
       setBoostCount(nextCount);
@@ -1074,6 +1086,11 @@ export function ServerSettingsModal({ open, onClose, server, onUpdated }) {
                 {boosting ? "Impulsionando..." : "⚡ Impulsionar"}
               </button>
             </div>
+            {error && (
+              <div style={{ fontSize: 12, color: "#fca5a5", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, padding: "8px 10px" }}>
+                {error}
+              </div>
+            )}
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" className="pill-btn" onClick={onClose}>
