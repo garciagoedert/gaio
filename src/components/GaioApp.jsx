@@ -734,11 +734,8 @@ export default function GaioApp() {
                 ))}
                 <div className="channel-row">
                   <button
-                    className="channel-item"
-                    onClick={() => {
-                      setProfileSection("shop");
-                      setActiveView("profile");
-                    }}
+                    className={`channel-item ${exploreSection === "shop" ? "active" : ""}`}
+                    onClick={() => setExploreSection("shop")}
                   >
                     <Sparkles size={15} />
                     <span>Lojinha de XP</span>
@@ -1049,19 +1046,27 @@ export default function GaioApp() {
             onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (
-          <ExploreView
-            user={currentUser}
-            joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
-            initialSection={exploreSection}
-            onJoined={async (serverId) => {
-              await refreshSupabaseServers(currentUser?.id, serverId);
-              setActiveView("server");
-            }}
-            onOpenServer={(serverId) => {
-              const target = servers.find((s) => s.id === serverId);
-              if (target) handleSelectServer(target);
-            }}
-          />
+          exploreSection === "shop" ? (
+            <ProfileView
+              user={currentUser}
+              section="shop"
+              onOpenOldModal={() => setModal("users")}
+            />
+          ) : (
+            <ExploreView
+              user={currentUser}
+              joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
+              initialSection={exploreSection}
+              onJoined={async (serverId) => {
+                await refreshSupabaseServers(currentUser?.id, serverId);
+                setActiveView("server");
+              }}
+              onOpenServer={(serverId) => {
+                const target = servers.find((s) => s.id === serverId);
+                if (target) handleSelectServer(target);
+              }}
+            />
+          )
         ) : isVoiceView ? (
           <section className="voice-stage" aria-label="Palco de voz">
             {settings}
