@@ -62,6 +62,7 @@ import {
   loadMyInvites,
   uploadMediaFile,
   boostCommunity,
+  leaveServer,
 } from "../lib/gaioApi";
 
 const STORAGE_KEY = "gaio_state_v2";
@@ -773,6 +774,31 @@ export default function GaioApp() {
                 onClick={() => setModal("settings")}
               >
                 <Settings size={14} />
+              </button>
+            )}
+            {!isOwner && activeServer.source === "supabase" && currentUser?.id && (
+              <button
+                className="cat-add-btn"
+                title="Sair da comunidade"
+                style={{ color: "#f87171" }}
+                onClick={async () => {
+                  if (!window.confirm(`Tem certeza que deseja sair de "${activeServer.name}"?`)) return;
+                  try {
+                    await leaveServer(activeServer.id, currentUser.id);
+                    const nextServers = servers.filter((s) => s.id !== activeServer.id);
+                    setServers(nextServers);
+                    if (nextServers[0]) {
+                      setActiveServerId(nextServers[0].id);
+                      if (nextServers[0].channels?.[0]) setActiveChannelId(nextServers[0].channels[0].id);
+                    } else {
+                      setActiveView("explore");
+                    }
+                  } catch (err) {
+                    window.alert(err?.message || "Não foi possível sair da comunidade.");
+                  }
+                }}
+              >
+                <LogOut size={14} />
               </button>
             )}
           </div>
