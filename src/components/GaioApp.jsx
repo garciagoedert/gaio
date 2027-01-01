@@ -48,6 +48,7 @@ import { HomeMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
 import FriendsView from "./FriendsView";
+import ProfileView from "./ProfileView";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import {
   loadMyServers,
@@ -106,7 +107,8 @@ export default function GaioApp() {
 
   // Modais
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
-  const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends"
+  const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends" | "profile"
+  const [profileSection, setProfileSection] = useState("xp");
   const [theme, setTheme] = useState("light"); // "light" | "dark"
   const [reportTarget, setReportTarget] = useState(null);
   const [plusOpen, setPlusOpen] = useState(false);
@@ -672,6 +674,34 @@ export default function GaioApp() {
               </div>
             </nav>
           </>
+        ) : activeView === "profile" ? (
+          <>
+            <div className="server-header">
+              <span className="server-title">Meu Perfil</span>
+              <span className="server-badge">XP</span>
+            </div>
+            <nav className="channel-list">
+              <div className="cat-group">
+                <div className="cat-label"><span>PERFIL</span></div>
+                {[
+                  { id: "xp", label: "XP & Conquistas" },
+                  { id: "invites", label: "Meus Convites" },
+                  { id: "shop", label: "Lojinha de XP" },
+                  { id: "profile", label: "Perfil & Aparência" },
+                  { id: "account", label: "Conta & Gaio Plus" },
+                ].map((item) => (
+                  <div key={item.id} className="channel-row">
+                    <button
+                      className={`channel-btn ${profileSection === item.id ? "active" : ""}`}
+                      onClick={() => setProfileSection(item.id)}
+                    >
+                      <span className="channel-name">{item.label}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </nav>
+          </>
         ) : activeView === "explore" ? (
           <>
             <div className="server-header">
@@ -840,8 +870,8 @@ export default function GaioApp() {
         <div className="user-panel">
           <button
             className="user-info-btn"
-            title="Trocar ou criar usuário"
-            onClick={() => setModal("users")}
+            title="Abrir meu perfil, XP e lojinha"
+            onClick={() => setActiveView("profile")}
           >
             <div className="avatar" style={{ background: currentUser.avatarBg, overflow: "hidden" }}>
               {currentUser.avatarUrl ? (
@@ -966,8 +996,8 @@ export default function GaioApp() {
             </button>
             <button
               className="pill-btn"
-              title="Configurações do meu perfil"
-              onClick={() => setModal("users")}
+              title="Abrir meu perfil, XP e lojinha"
+              onClick={() => setActiveView("profile")}
             >
               <Settings size={14} /> Perfil
             </button>
@@ -994,6 +1024,12 @@ export default function GaioApp() {
               setFriendsList(data.friends || []);
               setPendingFriendsCount((data.incoming || []).length);
             }}
+          />
+        ) : activeView === "profile" ? (
+          <ProfileView
+            user={currentUser}
+            section={profileSection}
+            onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (
           <ExploreView
