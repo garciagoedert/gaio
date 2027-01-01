@@ -464,3 +464,170 @@ export async function respondToInvite(inviteId, serverId, userId, accept) {
     .eq("id", inviteId);
   if (error) throw error;
 }
+
+/* ---------- Amigos & Chat Privado (DM) ---------- */
+
+export async function sendFriendRequest(requesterId, username) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  await ensureMyProfile();
+  const cleanHandle = username.trim().replace(/^@/, "").toLowerCase();
+  if (!cleanHandle) throw new Error("Informe um @username válido.");
+
+  const { data: profile, error: findErr } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_url")
+    .ilike("username", cleanHandle)
+    .maybeSingle();
+
+  if (findErr || !profile) {
+    throw new Error(`Usuário @${cleanHandle} não encontrado.`);
+  }
+  if (profile.id === requesterId) {
+    throw new Error("Você não pode adicionar a si mesmo.");
+  }
+
+  const { data: existing } = await supabase
+    .from("friendships")
+    .select("id, status")
+    .or(
+      `and(requester_id.eq.${requesterId},addressee_id.eq.${profile.id}),and(requester_id.eq.${profile.id},addressee_id.eq.${requesterId})`
+    )
+    .maybeSingle();
+
+  if (existing) {
+    if (existing.status === "accepted") {
+      throw new Error(`Você e @${profile.username} já são amigos!`);
+    }
+    if (existing.status === "pending") {
+      throw new Error(`Já existe um pedido pendente com @${profile.username}.`);
+    }
+  }
+
+  const { error } = await supabase.from("friendships").insert({
+    requester_id: requesterId,
+    addressee_id: profile.id,
+    status: "pending",
+  });
+  if (error) throw error;
+  return profile;
+}
+
+export async function loadFriendships(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) {
+    return { friends: [], incoming: [], outgoing: [] };
+  }
+  const { data, error } = await supabase
+    .from("friendships")
+    .select(
+      "id, requester_id, addressee_id, status, created_at, requester:requester_id(id, username, display_name, avatar_url, status, custom_status), addressee:addressee_id(id, username, display_name, avatar_url, status, custom_status)"
+    )
+    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) {
+    return { friends: [], incoming: [], outgoing: [] };
+  }
+
+  const friends = [];
+  const incoming = [];
+  const outgoing = [];
+
+  for (const row of data) {
+    const isRequester = row.requester_id === userId;
+    const other = isRequester ? row.addressee : row.requester;
+    if (!other) continue;
+    const mapped = {
+      friendshipId: row.id,
+      id: other.id,
+      name: other.display_name || other.username || "Usuário",
+      handle: other.username || "usuario",
+      avatarUrl: other.avatar_url || "",
+      avatarText: makeInitials(other.display_name || other.username || "US"),
+      status: other.status || "online",
+      customStatus: other.custom_status || "",
+    };
+    if (row.status === "accepted") {
+      friends.push(mapped);
+    } else if (row.status === "pending") {
+      if (isRequester) outgoing.push(mapped);
+      else incoming.push(mapped);
+    }
+  }
+
+  return { friends, incoming, outgoing };
+}
+
+export async function respondFriendRequest(friendshipId, accept) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  if (accept) {
+    const { error } = await supabase
+      .from("friendships")
+      .update({ status: "accepted" })
+      .eq("id", friendshipId);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("friendships")
+      .delete()
+      .eq("id", friendshipId);
+    if (error) throw error;
+  }
+}
+
+export async function removeFriendship(friendshipId) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const { error } = await supabase
+    .from("friendships")
+    .delete()
+    .eq("id", friendshipId);
+  if (error) throw error;
+}
+
+export async function loadDirectMessages(userId, friendId) {
+  if (!isSupabaseConfigured || !supabase || !userId || !friendId) return [];
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .select("id, sender_id, receiver_id, content, created_at")
+    .or(
+      `and(sender_id.eq.${userId},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${userId})`
+    )
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error || !data) return [];
+  return data.map((m) => ({
+    id: m.id,
+    senderId: m.sender_id,
+    receiverId: m.receiver_id,
+    content: m.content,
+    timestamp: new Date(m.created_at).toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  }));
+}
+
+export async function sendDirectMessage({ senderId, receiverId, content }) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  const clean = (content || "").trim();
+  if (!clean) return null;
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .insert({
+      sender_id: senderId,
+      receiver_id: receiverId,
+      content: clean,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    senderId: data.sender_id,
+    receiverId: data.receiver_id,
+    content: data.content,
+    timestamp: new Date(data.created_at).toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+}

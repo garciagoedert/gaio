@@ -1,0 +1,401 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Users,
+  UserPlus,
+  MessageSquare,
+  Check,
+  X,
+  Send,
+  Trash2,
+  Clock,
+} from "lucide-react";
+import {
+  loadFriendships,
+  sendFriendRequest,
+  respondFriendRequest,
+  removeFriendship,
+  loadDirectMessages,
+  sendDirectMessage,
+} from "../lib/gaioApi";
+
+export default function FriendsView({
+  user,
+  section = "all", // "all" | "pending" | "add" | "dm"
+  selectedFriend,
+  onSelectFriend,
+  onFriendsDataChange,
+}) {
+  const [friends, setFriends] = useState([]);
+  const [incoming, setIncoming] = useState([]);
+  const [outgoing, setOutgoing] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [username, setUsername] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // DM
+  const [messages, setMessages] = useState([]);
+  const [dmLoading, setDmLoading] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  async function refresh() {
+    if (!user?.id || !String(user.id).includes("-")) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await loadFriendships(user.id);
+      setFriends(data.friends);
+      setIncoming(data.incoming);
+      setOutgoing(data.outgoing);
+      if (onFriendsDataChange) onFriendsDataChange(data);
+    } catch (err) {
+      setError(err?.message || "Erro ao carregar amigos.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (section !== "dm" || !selectedFriend?.id || !user?.id) return;
+    let alive = true;
+    setDmLoading(true);
+    setError("");
+    loadDirectMessages(user.id, selectedFriend.id)
+      .then((list) => {
+        if (alive) setMessages(list);
+      })
+      .catch((err) => {
+        if (alive) setError(err?.message || "Erro ao carregar mensagens.");
+      })
+      .finally(() => {
+        if (alive) setDmLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [section, selectedFriend?.id, user?.id]);
+
+  async function handleAddFriend(e) {
+    e.preventDefault();
+    if (!user?.id) return;
+    setError("");
+    setStatus("");
+    setBusy(true);
+    try {
+      const target = await sendFriendRequest(user.id, username);
+      setStatus(`Pedido de amizade enviado para @${target.username}!`);
+      setUsername("");
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "Não foi possível enviar o pedido.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRespond(friendshipId, accept) {
+    setError("");
+    try {
+      await respondFriendRequest(friendshipId, accept);
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "Erro ao responder pedido.");
+    }
+  }
+
+  async function handleRemove(friendshipId) {
+    setError("");
+    try {
+      await removeFriendship(friendshipId);
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "Erro ao remover amigo.");
+    }
+  }
+
+  async function handleSendDm(e) {
+    e.preventDefault();
+    if (!draft.trim() || !selectedFriend?.id || !user?.id) return;
+    const text = draft.trim();
+    setDraft("");
+    setError("");
+    try {
+      const msg = await sendDirectMessage({
+        senderId: user.id,
+        receiverId: selectedFriend.id,
+        content: text,
+      });
+      if (msg) setMessages((prev) => [...prev, msg]);
+    } catch (err) {
+      setError(err?.message || "Erro ao enviar mensagem.");
+      setDraft(text);
+    }
+  }
+
+  if (section === "dm" && selectedFriend) {
+    return (
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+        <div
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            padding: "20px 24px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
+          {error && <div className="media-error">{error}</div>}
+          {dmLoading ? (
+            <div style={{ opacity: 0.65, fontSize: 13 }}>Carregando conversa...</div>
+          ) : messages.length === 0 ? (
+            <div style={{ padding: "32px 0", opacity: 0.7, fontSize: 13 }}>
+              Nenhuma mensagem ainda. Mande um oi para <strong>{selectedFriend.name}</strong>!
+            </div>
+          ) : (
+            messages.map((m) => {
+              const isMe = m.senderId === user.id;
+              const author = isMe ? user : selectedFriend;
+              return (
+                <div key={m.id} className="message-row">
+                  <div
+                    className="avatar"
+                    style={{
+                      background: author.avatarBg || "#00D26A",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {author.avatarUrl ? (
+                      <img
+                        src={author.avatarUrl}
+                        alt={author.name}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      author.avatarText || (author.name || "US").slice(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <div className="msg-body">
+                    <div className="msg-meta">
+                      <span className="msg-author" style={{ color: isMe ? "#00D26A" : "#fff" }}>
+                        {author.name}
+                      </span>
+                      <span className="msg-time">{m.timestamp}</span>
+                    </div>
+                    <div className="msg-text">{m.content}</div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <form className="composer-wrap" onSubmit={handleSendDm}>
+          <input
+            className="composer-input"
+            placeholder={`Conversar com ${selectedFriend.name}...`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button type="submit" className="send-btn" disabled={!draft.trim()} aria-label="Enviar">
+            <Send size={16} />
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "24px 28px", display: "grid", gap: 20, alignContent: "start" }}>
+      {error && <div className="media-error">{error}</div>}
+      {status && <div style={{ fontSize: 13, color: "#00D26A", fontWeight: 700 }}>{status}</div>}
+
+      {section === "add" && (
+        <section style={{ maxWidth: 520, display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <UserPlus size={18} color="#00D26A" />
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Adicionar amigo</h2>
+          </div>
+          <p style={{ margin: 0, fontSize: 13, opacity: 0.72 }}>
+            Digite o <strong>@username</strong> do seu amigo para enviar um pedido de amizade.
+          </p>
+          <form onSubmit={handleAddFriend} style={{ display: "flex", gap: 8, marginTop: 4 }}>
+            <input
+              className="field-input"
+              placeholder="ex: @alefy"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+            <button type="submit" className="btn-primary" disabled={busy}>
+              {busy ? "Enviando..." : "Enviar pedido"}
+            </button>
+          </form>
+        </section>
+      )}
+
+      {section === "pending" && (
+        <section style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Clock size={18} color="#FFD60A" />
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+              Pedidos pendentes ({incoming.length + outgoing.length})
+            </h2>
+          </div>
+
+          {incoming.length === 0 && outgoing.length === 0 ? (
+            <div style={{ opacity: 0.65, fontSize: 13 }}>Nenhum pedido pendente no momento.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {incoming.map((p) => (
+                <div
+                  key={p.friendshipId}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{p.name}</div>
+                    <div style={{ fontSize: 12, opacity: 0.68 }}>@{p.handle} • Pedido recebido</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn-primary" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => handleRespond(p.friendshipId, true)}>
+                      <Check size={14} /> Aceitar
+                    </button>
+                    <button className="icon-btn" onClick={() => handleRespond(p.friendshipId, false)} aria-label="Recusar">
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {outgoing.map((p) => (
+                <div
+                  key={p.friendshipId}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    background: "rgba(255,255,255,0.025)",
+                    border: "1px solid rgba(255,255,255,0.06)",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{p.name}</div>
+                    <div style={{ fontSize: 12, opacity: 0.65 }}>@{p.handle} • Pedido enviado</div>
+                  </div>
+                  <button className="pill-btn" style={{ fontSize: 11 }} onClick={() => handleRespond(p.friendshipId, false)}>
+                    Cancelar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {section === "all" && (
+        <section style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Users size={18} color="#00D26A" />
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+              Todos os amigos ({friends.length})
+            </h2>
+          </div>
+
+          {loading ? (
+            <div style={{ opacity: 0.65, fontSize: 13 }}>Carregando amigos...</div>
+          ) : friends.length === 0 ? (
+            <div
+              style={{
+                padding: 20,
+                borderRadius: 12,
+                background: "rgba(255,255,255,0.03)",
+                border: "1px dashed rgba(255,255,255,0.12)",
+                fontSize: 13,
+                opacity: 0.75,
+              }}
+            >
+              Você ainda não tem amigos adicionados. Use <strong>Adicionar amigo</strong> no menu lateral.
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {friends.map((f) => (
+                <div
+                  key={f.friendshipId}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div
+                      className="avatar"
+                      style={{ background: "#00D26A", overflow: "hidden", flexShrink: 0 }}
+                    >
+                      {f.avatarUrl ? (
+                        <img
+                          src={f.avatarUrl}
+                          alt={f.name}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      ) : (
+                        f.avatarText
+                      )}
+                      <span className={`status-dot ${f.status}`} />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>{f.name}</div>
+                      <div style={{ fontSize: 12, opacity: 0.68 }}>
+                        @{f.handle}{f.customStatus ? ` • ${f.customStatus}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      className="btn-primary"
+                      style={{ padding: "6px 12px", fontSize: 12 }}
+                      onClick={() => onSelectFriend && onSelectFriend(f)}
+                    >
+                      <MessageSquare size={14} /> Mensagem
+                    </button>
+                    <button
+                      className="icon-btn"
+                      title="Remover amigo"
+                      onClick={() => handleRemove(f.friendshipId)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

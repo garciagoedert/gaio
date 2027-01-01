@@ -35,6 +35,7 @@ import {
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import ExploreView from "./ExploreView";
+import FriendsView from "./FriendsView";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import {
   loadMyServers,
@@ -103,8 +104,12 @@ export default function GaioApp() {
 
   // Modais
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
-  const [activeView, setActiveView] = useState("server"); // "server" | "explore"
+  const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends"
   const [exploreSection, setExploreSection] = useState("all"); // "all" | "communities" | "news" | "sponsors"
+  const [friendsSection, setFriendsSection] = useState("all"); // "all" | "pending" | "add" | "dm"
+  const [selectedFriend, setSelectedFriend] = useState(null);
+  const [friendsList, setFriendsList] = useState([]);
+  const [pendingFriendsCount, setPendingFriendsCount] = useState(0);
   const [pendingInvitesCount, setPendingInvitesCount] = useState(0);
   const [newServerName, setNewServerName] = useState("");
   const [newServerAccent, setNewServerAccent] = useState("#00D26A");
@@ -753,6 +758,17 @@ export default function GaioApp() {
         </button>
 
         <button
+          className={`server-btn server-add ${activeView === "friends" ? "active" : ""}`}
+          title="Amigos e mensagens privadas"
+          onClick={() => {
+            setActiveView("friends");
+            setFriendsSection("all");
+          }}
+        >
+          <Users size={20} strokeWidth={2.2} />
+        </button>
+
+        <button
           className={`server-btn server-add ${activeView === "explore" ? "active" : ""}`}
           title="Explorar o Gaio"
           onClick={() => setActiveView("explore")}
@@ -761,9 +777,68 @@ export default function GaioApp() {
         </button>
       </aside>
 
-      {/* Sidebar de Canais / Navegação do Explorar */}
+      {/* Sidebar de Canais / Navegação do Explorar / Amigos */}
       <aside className="channel-sidebar" aria-label="Canais">
-        {activeView === "explore" ? (
+        {activeView === "friends" ? (
+          <>
+            <div className="server-header">
+              <span className="server-title">Amigos</span>
+              <span className="server-badge">DM</span>
+            </div>
+            <nav className="channel-list">
+              <div className="cat-group">
+                <div className="cat-label"><span>SOCIAL</span></div>
+                {[
+                  { id: "all", label: "Todos os amigos" },
+                  { id: "pending", label: `Pedidos${pendingFriendsCount > 0 ? ` (${pendingFriendsCount})` : ""}` },
+                  { id: "add", label: "Adicionar amigo" },
+                ].map((item) => (
+                  <div key={item.id} className="channel-row">
+                    <button
+                      className={`channel-item ${friendsSection === item.id ? "active" : ""}`}
+                      onClick={() => setFriendsSection(item.id)}
+                    >
+                      <Users size={15} />
+                      <span>{item.label}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="cat-group">
+                <div className="cat-label"><span>MENSAGENS DIRETAS</span></div>
+                {friendsList.length === 0 ? (
+                  <div style={{ padding: "6px 10px", fontSize: 12, opacity: 0.6 }}>
+                    Nenhum amigo ainda
+                  </div>
+                ) : (
+                  friendsList.map((f) => (
+                    <div key={f.id} className="channel-row">
+                      <button
+                        className={`channel-item ${friendsSection === "dm" && selectedFriend?.id === f.id ? "active" : ""}`}
+                        onClick={() => {
+                          setSelectedFriend(f);
+                          setFriendsSection("dm");
+                        }}
+                      >
+                        <span
+                          className="mini-avatar"
+                          style={{ background: "#00D26A", overflow: "hidden", flexShrink: 0 }}
+                        >
+                          {f.avatarUrl ? (
+                            <img src={f.avatarUrl} alt={f.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          ) : (
+                            f.avatarText
+                          )}
+                        </span>
+                        <span>{f.name}</span>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </nav>
+          </>
+        ) : activeView === "explore" ? (
           <>
             <div className="server-header">
               <span className="server-title">Explorar</span>
@@ -1022,7 +1097,21 @@ export default function GaioApp() {
           </div>
         </header>
 
-        {activeView === "explore" ? (
+        {activeView === "friends" ? (
+          <FriendsView
+            user={currentUser}
+            section={friendsSection}
+            selectedFriend={selectedFriend}
+            onSelectFriend={(f) => {
+              setSelectedFriend(f);
+              setFriendsSection("dm");
+            }}
+            onFriendsDataChange={(data) => {
+              setFriendsList(data.friends || []);
+              setPendingFriendsCount((data.incoming || []).length);
+            }}
+          />
+        ) : activeView === "explore" ? (
           <ExploreView
             user={currentUser}
             joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
