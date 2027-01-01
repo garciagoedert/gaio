@@ -25,6 +25,8 @@ import {
   Compass,
   Settings,
   Mail,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   INITIAL_SERVERS,
@@ -105,6 +107,7 @@ export default function GaioApp() {
   // Modais
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
   const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends"
+  const [theme, setTheme] = useState("light"); // "light" | "dark"
   const [exploreSection, setExploreSection] = useState("all"); // "all" | "communities" | "news" | "sponsors"
   const [friendsSection, setFriendsSection] = useState("all"); // "all" | "pending" | "add" | "dm"
   const [selectedFriend, setSelectedFriend] = useState(null);
@@ -125,6 +128,17 @@ export default function GaioApp() {
 
   // Carregar estado salvo no localStorage
   useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem("gaio_theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        setTheme(savedTheme);
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      } else {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch {
+      document.documentElement.setAttribute("data-theme", "light");
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -1073,6 +1087,22 @@ export default function GaioApp() {
                 <Volume2 size={14} /> Entrar na call
               </button>
             )}
+            <button
+              className="icon-btn"
+              title={theme === "light" ? "Mudar para tema escuro" : "Mudar para tema claro"}
+              onClick={() => {
+                const next = theme === "light" ? "dark" : "light";
+                setTheme(next);
+                document.documentElement.setAttribute("data-theme", next);
+                try {
+                  localStorage.setItem("gaio_theme", next);
+                } catch {
+                  // Ignora storage
+                }
+              }}
+            >
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
             <button
               className="pill-btn"
               title="Convidar por @username ou ver convites"
