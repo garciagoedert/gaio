@@ -1,14 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 120 120">
   <defs>
-    <linearGradient id="gaio" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#00D26A"/>
-      <stop offset=".55" stop-color="#FFD60A"/>
-      <stop offset="1" stop-color="#1D7BFF"/>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#469BFF"/><stop offset=".45" stop-color="#1863ED"/><stop offset=".86" stop-color="#1249CD"/><stop offset="1" stop-color="#103CAD"/>
     </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#CAECFF"/><stop offset=".22" stop-color="#78BFFF"/><stop offset=".7" stop-color="#2768E7"/><stop offset="1" stop-color="#729DFF"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".44" cy=".3" r=".73">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#FCFEFF"/><stop offset=".9" stop-color="#E8F2FF"/><stop offset="1" stop-color="#C2D7FF"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.65"/></filter>
+    <path id="body" d="M42 12H78C100 12 108 20 108 42V78C108 100 100 108 78 108H42C20 108 12 100 12 78V42C12 20 20 12 42 12Z"/>
+    <g id="eye">
+      <circle cy="2.2" r="13.4" fill="#002477" opacity=".62" filter="url(#soft)"/>
+      <circle cy=".85" r="13.2" fill="#98BDF6"/>
+      <circle r="13.2" fill="url(#pearl)"/>
+    </g>
   </defs>
-  <rect x="6" y="6" width="108" height="108" rx="32" fill="url(#gaio)"/>
-  <g fill="#1E1B4B">
-    <circle cx="40.36" cy="57.55" r="14.73"/>
-    <circle cx="79.64" cy="57.55" r="14.73"/>
-  </g>
+  <use xlink:href="#body" transform="translate(0 1.7)" fill="#001034" opacity=".35" filter="url(#soft)"/>
+  <use xlink:href="#body" fill="url(#blue)" stroke="url(#edge)" stroke-width=".8"/>
+  <use xlink:href="#eye" x="42.6" y="58"/>
+  <use xlink:href="#eye" x="77.4" y="58"/>
 </svg>
