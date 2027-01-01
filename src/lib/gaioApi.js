@@ -135,6 +135,8 @@ export async function loadExploreServers() {
     isPublic: true,
     description: s.description || "Comunidade aberta na aba Explorar do Gaio.",
     inviteCode: s.invite_code || "",
+    iconUrl: s.icon_url || "",
+    bannerUrl: s.banner_url || "",
   }));
 }
 

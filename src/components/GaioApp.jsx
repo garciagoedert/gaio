@@ -388,6 +388,8 @@ export default function GaioApp() {
           isPublic: s.isPublic,
           description: s.description || "",
           inviteCode: s.inviteCode || "",
+          iconUrl: s.iconUrl || "",
+          bannerUrl: s.bannerUrl || "",
           source: "supabase",
           channels: s.channels.length
             ? s.channels
