@@ -2,18 +2,27 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Compass,
   Search,
   Sparkles,
   Megaphone,
-  Globe,
   Mic,
   UserPlus,
   Shield,
   ArrowUpRight,
   Check,
+  BadgeCheck,
+  Compass,
 } from "lucide-react";
 import { loadExploreServers, joinServer } from "../lib/gaioApi";
+
+const CATEGORIES = [
+  { id: "all", label: "Início" },
+  { id: "gamer", label: "Gamer" },
+  { id: "musica", label: "Música" },
+  { id: "entretenimento", label: "Entretenimento" },
+  { id: "tecnologia", label: "Tecnologia" },
+  { id: "educacao", label: "Educação" },
+];
 
 const NEWS_CARDS = [
   {
@@ -86,6 +95,7 @@ export default function ExploreView({
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
   const [error, setError] = useState("");
   const [section, setSection] = useState(initialSection);
 
@@ -114,13 +124,13 @@ export default function ExploreView({
 
   const filteredServers = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return servers;
-    return servers.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        (s.description || "").toLowerCase().includes(q)
-    );
-  }, [servers, query]);
+    return servers.filter((s) => {
+      const text = `${s.name || ""} ${s.description || ""}`.toLowerCase();
+      const matchesQuery = !q || text.includes(q);
+      const matchesCat = category === "all" || text.includes(category);
+      return matchesQuery && matchesCat;
+    });
+  }, [servers, query, category]);
 
   async function handleJoin(srv) {
     const isMember = joinedServerIds.includes(srv.id);
@@ -150,246 +160,370 @@ export default function ExploreView({
       style={{
         flex: 1,
         overflowY: "auto",
-        padding: "24px 28px 40px",
         display: "grid",
-        gap: 28,
         alignContent: "start",
       }}
     >
-      {/* Hero Banner */}
-      <section
+      {/* Barra superior estilo Descubra + busca */}
+      <div
         style={{
-          position: "relative",
-          borderRadius: 18,
-          padding: "28px 28px 24px",
-          background:
-            "linear-gradient(135deg, rgba(0,210,106,0.16) 0%, rgba(29,123,255,0.12) 55%, rgba(16,22,26,0.95) 100%)",
-          border: "1px solid rgba(255,255,255,0.08)",
-          display: "grid",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: 14,
+          flexWrap: "wrap",
+          padding: "12px 24px",
+          background:
+            "linear-gradient(90deg, #1b2149 0%, #20295c 50%, #171d3d 100%)",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <div
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              background: "rgba(0,210,106,0.18)",
-              color: "#00D26A",
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              background: "rgba(255,255,255,0.1)",
+              color: "#fff",
               display: "grid",
               placeItems: "center",
+              marginRight: 4,
             }}
           >
-            <Compass size={20} />
+            <Compass size={15} />
           </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
-              Explorar o Gaio
-            </h2>
-            <p style={{ margin: 0, fontSize: 13, opacity: 0.78 }}>
-              Descubra comunidades públicas, novidades da plataforma e parceiros em destaque.
-            </p>
-          </div>
+          {CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategory(cat.id)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  borderBottom: active ? "2px solid #fff" : "2px solid transparent",
+                  color: active ? "#fff" : "rgba(255,255,255,0.68)",
+                  fontWeight: active ? 800 : 600,
+                  fontSize: 13,
+                  padding: "6px 10px",
+                  cursor: "pointer",
+                  transition: "color 0.15s ease",
+                }}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
         </div>
 
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 10,
-            maxWidth: 460,
-            background: "rgba(8,12,16,0.7)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 12,
-            padding: "9px 14px",
+            gap: 8,
+            minWidth: 200,
+            maxWidth: 260,
+            flex: "1 1 200px",
+            background: "rgba(0,0,0,0.32)",
+            border: "1px solid rgba(255,255,255,0.14)",
+            borderRadius: 8,
+            padding: "6px 10px",
+            color: "#fff",
           }}
         >
-          <Search size={16} style={{ opacity: 0.65, flexShrink: 0 }} />
+          <Search size={14} style={{ opacity: 0.7, flexShrink: 0 }} />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar comunidades públicas..."
+            placeholder="Buscar"
             style={{
               width: "100%",
               background: "transparent",
               border: "none",
               outline: "none",
-              color: "inherit",
+              color: "#fff",
               fontSize: 13,
             }}
           />
         </div>
+      </div>
+
+      {/* Hero Banner grande estilo Discord */}
+      <section
+        style={{
+          padding: "46px 28px 42px",
+          background:
+            "radial-gradient(circle at 82% 20%, rgba(92,115,255,0.35), transparent 45%), linear-gradient(135deg, #27327a 0%, #1a2150 55%, #111530 100%)",
+          color: "#fff",
+          display: "grid",
+          gap: 10,
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontSize: "clamp(26px, 4vw, 40px)",
+            fontWeight: 900,
+            letterSpacing: "-0.02em",
+            lineHeight: 1.05,
+            maxWidth: 640,
+            textTransform: "uppercase",
+          }}
+        >
+          Encontre sua comunidade no Gaio
+        </h2>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 15,
+            color: "rgba(255,255,255,0.8)",
+            maxWidth: 540,
+            lineHeight: 1.5,
+          }}
+        >
+          Há sempre um lugar para você, seja para jogar, ouvir música, conversar ou aprender.
+        </p>
       </section>
 
-      {error && <div className="media-error">{error}</div>}
+      {/* Conteúdo principal */}
+      <div style={{ padding: "24px 28px 44px", display: "grid", gap: 30 }}>
+        {error && <div className="media-error">{error}</div>}
 
-      {/* Comunidades Públicas */}
-      {showCommunities && (
-        <section style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <Globe size={17} color="#00D26A" />
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-                Comunidades Públicas ({filteredServers.length})
+        {/* Comunidades em Destaque */}
+        {showCommunities && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                Comunidades em Destaque
               </h3>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                {filteredServers.length} {filteredServers.length === 1 ? "comunidade" : "comunidades"}
+              </span>
             </div>
-          </div>
 
-          {loading ? (
-            <div style={{ padding: 24, opacity: 0.7, fontSize: 13 }}>
-              Carregando comunidades públicas...
-            </div>
-          ) : filteredServers.length === 0 ? (
-            <div
-              style={{
-                padding: 24,
-                borderRadius: 14,
-                background: "rgba(255,255,255,0.03)",
-                border: "1px dashed rgba(255,255,255,0.12)",
-                fontSize: 13,
-                opacity: 0.75,
-              }}
-            >
-              Nenhuma comunidade encontrada. Ative &ldquo;Aparecer na aba Explorar&rdquo; nas configurações de uma comunidade.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-                gap: 14,
-              }}
-            >
-              {filteredServers.map((srv) => {
-                const isMember = joinedServerIds.includes(srv.id);
-                return (
-                  <div
-                    key={srv.id}
-                    style={{
-                      borderRadius: 14,
-                      overflow: "hidden",
-                      background: "rgba(255,255,255,0.035)",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      display: "grid",
-                      gridTemplateRows: "88px 1fr",
-                    }}
-                  >
+            {loading ? (
+              <div style={{ padding: 24, opacity: 0.7, fontSize: 13 }}>
+                Carregando comunidades públicas...
+              </div>
+            ) : filteredServers.length === 0 ? (
+              <div
+                style={{
+                  padding: 24,
+                  borderRadius: 14,
+                  background: "var(--bg-elevated)",
+                  border: "1px dashed var(--border)",
+                  fontSize: 13,
+                  color: "var(--text-muted)",
+                }}
+              >
+                Nenhuma comunidade encontrada para esse filtro. Ative &ldquo;Aparecer na aba Explorar&rdquo; nas configurações de uma comunidade.
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(235px, 1fr))",
+                  gap: 16,
+                }}
+              >
+                {filteredServers.map((srv) => {
+                  const isMember = joinedServerIds.includes(srv.id);
+                  return (
                     <div
+                      key={srv.id}
                       style={{
-                        position: "relative",
-                        background: srv.bannerUrl
-                          ? "#0b1014"
-                          : `linear-gradient(135deg, ${srv.accent || "#00D26A"}44 0%, rgba(16,22,26,0.95) 100%)`,
+                        borderRadius: 14,
+                        overflow: "hidden",
+                        background: "var(--bg-elevated)",
+                        border: "1px solid var(--border)",
+                        display: "grid",
+                        gridTemplateRows: "126px 1fr",
                       }}
                     >
-                      {srv.bannerUrl && (
-                        <img
-                          src={srv.bannerUrl}
-                          alt={srv.name}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      )}
                       <div
                         style={{
-                          position: "absolute",
-                          left: 14,
-                          bottom: -20,
-                          width: 44,
-                          height: 44,
-                          borderRadius: 12,
-                          background: srv.accent || "#00D26A",
-                          color: "#081013",
-                          fontWeight: 800,
-                          fontSize: 15,
-                          display: "grid",
-                          placeItems: "center",
-                          overflow: "hidden",
-                          border: "3px solid #10161a",
+                          position: "relative",
+                          background: srv.bannerUrl
+                            ? "#0b1014"
+                            : `linear-gradient(135deg, ${srv.accent || "#5865F2"}88 0%, #1a1f36 100%)`,
                         }}
                       >
-                        {srv.iconUrl ? (
+                        {srv.bannerUrl && (
                           <img
-                            src={srv.iconUrl}
+                            src={srv.bannerUrl}
                             alt={srv.name}
                             style={{ width: "100%", height: "100%", objectFit: "cover" }}
                           />
-                        ) : (
-                          srv.short
                         )}
-                      </div>
-                    </div>
-
-                    <div style={{ padding: "28px 14px 14px", display: "grid", gap: 10 }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 15 }}>{srv.name}</div>
                         <div
                           style={{
-                            fontSize: 12,
-                            opacity: 0.72,
-                            marginTop: 4,
-                            minHeight: 32,
-                            lineHeight: 1.4,
+                            position: "absolute",
+                            left: 14,
+                            bottom: -22,
+                            width: 48,
+                            height: 48,
+                            borderRadius: 12,
+                            background: srv.accent || "#00D26A",
+                            color: "#081013",
+                            fontWeight: 900,
+                            fontSize: 16,
+                            display: "grid",
+                            placeItems: "center",
+                            overflow: "hidden",
+                            border: "4px solid var(--bg-elevated)",
+                            boxShadow: "0 4px 12px rgba(0,0,0,0.28)",
                           }}
                         >
-                          {srv.description || "Comunidade pública no Gaio."}
+                          {srv.iconUrl ? (
+                            <img
+                              src={srv.iconUrl}
+                              alt={srv.name}
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                          ) : (
+                            srv.short
+                          )}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className={isMember ? "pill-btn" : "btn-primary"}
-                        style={{ justifyContent: "center", width: "100%", fontSize: 12, padding: "8px 12px" }}
-                        disabled={busyId === srv.id}
-                        onClick={() => handleJoin(srv)}
-                      >
-                        {isMember ? (
-                          <>
-                            <Check size={13} /> Abrir comunidade
-                          </>
-                        ) : busyId === srv.id ? (
-                          "Entrando..."
-                        ) : (
-                          "Entrar"
-                        )}
-                      </button>
+
+                      <div style={{ padding: "30px 14px 14px", display: "grid", gap: 10, alignContent: "space-between" }}>
+                        <div style={{ display: "grid", gap: 4 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <BadgeCheck size={15} color="#00D26A" style={{ flexShrink: 0 }} />
+                            <span style={{ fontWeight: 900, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {srv.name}
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 12,
+                              color: "var(--text-muted)",
+                              minHeight: 34,
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            {srv.description || "Comunidade pública no Gaio."}
+                          </div>
+                        </div>
+
+                        <div style={{ display: "grid", gap: 8 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: "var(--text-muted)" }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#00D26A" }} />
+                              Pública
+                            </span>
+                            <span>Gaio Oficial</span>
+                          </div>
+                          <button
+                            type="button"
+                            className={isMember ? "pill-btn" : "btn-primary"}
+                            style={{ justifyContent: "center", width: "100%", fontSize: 12, padding: "8px 12px" }}
+                            disabled={busyId === srv.id}
+                            onClick={() => handleJoin(srv)}
+                          >
+                            {isMember ? (
+                              <>
+                                <Check size={13} /> Abrir comunidade
+                              </>
+                            ) : busyId === srv.id ? (
+                              "Entrando..."
+                            ) : (
+                              "Entrar"
+                            )}
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Cards de Novidades */}
+        {showNews && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Sparkles size={17} color="#FFD60A" />
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900 }}>
+                Novidades do Gaio
+              </h3>
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(235px, 1fr))",
+                gap: 12,
+              }}
+            >
+              {NEWS_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <article
+                    key={card.id}
+                    style={{
+                      padding: 16,
+                      borderRadius: 14,
+                      background: "var(--bg-elevated)",
+                      border: "1px solid var(--border)",
+                      display: "grid",
+                      gap: 8,
+                      alignContent: "start",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          letterSpacing: "0.06em",
+                          color: card.tagColor,
+                        }}
+                      >
+                        {card.tag}
+                      </span>
+                      <Icon size={15} color={card.tagColor} />
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{card.title}</div>
+                    <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45 }}>
+                      {card.description}
+                    </p>
+                  </article>
                 );
               })}
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Cards de Novidades */}
-      {showNews && (
-        <section style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Sparkles size={17} color="#FFD60A" />
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-              Novidades do Gaio
-            </h3>
-          </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-              gap: 12,
-            }}
-          >
-            {NEWS_CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <article
-                  key={card.id}
+        {/* Patrocinadores & Parceiros */}
+        {showSponsors && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Megaphone size={17} color="#00D26A" />
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900 }}>
+                Patrocinadores &amp; Parceiros
+              </h3>
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                gap: 12,
+              }}
+            >
+              {SPONSORS.map((sp) => (
+                <div
+                  key={sp.id}
                   style={{
-                    padding: 16,
+                    padding: 18,
                     borderRadius: 14,
-                    background: "rgba(255,255,255,0.03)",
-                    border: "1px solid rgba(255,255,255,0.08)",
+                    background: `linear-gradient(135deg, ${sp.accent}14 0%, var(--bg-elevated) 100%)`,
+                    border: `1px solid ${sp.accent}40`,
                     display: "grid",
                     gap: 8,
-                    alignContent: "start",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -397,91 +531,40 @@ export default function ExploreView({
                       style={{
                         fontSize: 10,
                         fontWeight: 800,
-                        letterSpacing: "0.06em",
-                        color: card.tagColor,
+                        padding: "3px 8px",
+                        borderRadius: 999,
+                        background: `${sp.accent}22`,
+                        color: sp.accent,
+                        letterSpacing: "0.04em",
                       }}
                     >
-                      {card.tag}
+                      PATROCINADO • {sp.category.toUpperCase()}
                     </span>
-                    <Icon size={15} color={card.tagColor} />
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 14 }}>{card.title}</div>
-                  <p style={{ margin: 0, fontSize: 12, opacity: 0.72, lineHeight: 1.45 }}>
-                    {card.description}
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>{sp.name}</div>
+                  <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45 }}>
+                    {sp.description}
                   </p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Patrocinadores & Parceiros */}
-      {showSponsors && (
-        <section style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Megaphone size={17} color="#00D26A" />
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-              Patrocinadores & Parceiros
-            </h3>
-          </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-              gap: 12,
-            }}
-          >
-            {SPONSORS.map((sp) => (
-              <div
-                key={sp.id}
-                style={{
-                  padding: 18,
-                  borderRadius: 14,
-                  background: `linear-gradient(135deg, ${sp.accent}12 0%, rgba(255,255,255,0.025) 100%)`,
-                  border: `1px solid ${sp.accent}33`,
-                  display: "grid",
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 800,
-                      padding: "3px 8px",
-                      borderRadius: 999,
-                      background: `${sp.accent}22`,
-                      color: sp.accent,
-                      letterSpacing: "0.04em",
-                    }}
-                  >
-                    PATROCINADO • {sp.category.toUpperCase()}
-                  </span>
+                  <div style={{ marginTop: 4 }}>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: sp.accent,
+                      }}
+                    >
+                      {sp.cta} <ArrowUpRight size={13} />
+                    </span>
+                  </div>
                 </div>
-                <div style={{ fontWeight: 800, fontSize: 15 }}>{sp.name}</div>
-                <p style={{ margin: 0, fontSize: 12, opacity: 0.74, lineHeight: 1.45 }}>
-                  {sp.description}
-                </p>
-                <div style={{ marginTop: 4 }}>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: sp.accent,
-                    }}
-                  >
-                    {sp.cta} <ArrowUpRight size={13} />
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
