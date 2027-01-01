@@ -44,6 +44,7 @@ import {
 } from "../lib/mockData";
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
+import BoostModal from "./BoostModal";
 import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
@@ -1000,32 +1001,7 @@ export default function GaioApp() {
               <button
                 className="pill-btn"
                 title="Impulsionar esta comunidade (Nível 1: ícone animado · Nível 2: banner animado)"
-                onClick={async () => {
-                  try {
-                    let res;
-                    try {
-                      res = await boostCommunity(activeServer.id, "admin");
-                    } catch (adminErr) {
-                      const msg = adminErr?.message || "";
-                      if (/not_admin|unauthorized|permission|admin/i.test(msg)) {
-                        res = await boostCommunity(activeServer.id, "xp");
-                      } else {
-                        throw adminErr;
-                      }
-                    }
-                    const nextCount = res?.boost_count ?? (activeServer.boostCount || 0) + 1;
-                    const nextLevel = res?.boost_level ?? (activeServer.boostLevel || 0);
-                    setServers((prev) =>
-                      prev.map((s) =>
-                        s.id === activeServer.id
-                          ? { ...s, boostCount: nextCount, boostLevel: nextLevel }
-                          : s
-                      )
-                    );
-                  } catch (err) {
-                    window.alert(err?.message || "Não foi possível impulsionar esta comunidade.");
-                  }
-                }}
+                onClick={() => setModal("boost")}
                 style={{ borderColor: "rgba(168,85,247,0.45)", color: "#e9d5ff" }}
               >
                 ⚡ Impulsionar{activeServer.boostCount > 0 ? ` (${activeServer.boostCount})` : ""}
@@ -1629,6 +1605,24 @@ export default function GaioApp() {
         }}
       />
 
+      <BoostModal
+        open={modal === "boost"}
+        onClose={() => setModal(null)}
+        server={activeServer}
+        onBoosted={(serverId, patch) => {
+          setServers((prev) =>
+            prev.map((s) =>
+              s.id === serverId
+                ? {
+                    ...s,
+                    ...(patch.boostCount !== undefined ? { boostCount: patch.boostCount } : {}),
+                    ...(patch.boostLevel !== undefined ? { boostLevel: patch.boostLevel } : {}),
+                  }
+                : s
+            )
+          );
+        }}
+      />
       <ServerSettingsModal
         open={modal === "settings"}
         onClose={() => setModal(null)}
