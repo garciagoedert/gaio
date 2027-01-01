@@ -1071,10 +1071,36 @@ export default function GaioApp() {
       <main className="main-area">
         <header className="main-header">
           <div className="header-left">
-            {renderChannelIcon(activeChannel.type)}
-            <h1 className="header-title">{activeChannel.name}</h1>
-            {activeChannel.topic && (
-              <span className="header-topic">{activeChannel.topic}</span>
+            {activeView === "friends" ? (
+              <>
+                <Users size={17} />
+                <h1 className="header-title">
+                  {friendsSection === "dm" && selectedFriend
+                    ? selectedFriend.name
+                    : friendsSection === "pending"
+                    ? "Pedidos pendentes"
+                    : friendsSection === "add"
+                    ? "Adicionar amigo"
+                    : "Amigos"}
+                </h1>
+                {friendsSection === "dm" && selectedFriend && (
+                  <span className="header-topic">@{selectedFriend.handle}</span>
+                )}
+              </>
+            ) : activeView === "explore" ? (
+              <>
+                <Compass size={17} />
+                <h1 className="header-title">Explorar</h1>
+                <span className="header-topic">Comunidades públicas, novidades e parceiros</span>
+              </>
+            ) : (
+              <>
+                {renderChannelIcon(activeChannel.type)}
+                <h1 className="header-title">{activeChannel.name}</h1>
+                {activeChannel.topic && (
+                  <span className="header-topic">{activeChannel.topic}</span>
+                )}
+              </>
             )}
           </div>
 
