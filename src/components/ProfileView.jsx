@@ -429,7 +429,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   <Mascots hero />
                 </div>
                 <div style={{ padding: "10px 16px", borderRadius: 999, background: "rgba(255,214,10,0.16)", border: "1px solid rgba(255,214,10,0.35)", color: "#ffd60a", fontWeight: 900, fontSize: 14, whiteSpace: "nowrap" }}>
-                  {xpBalance} XP
+                  {user?.isPlatformAdmin || user?.is_platform_admin ? "∞ XP" : `${xpBalance} XP`}
                 </div>
               </div>
             </div>
@@ -469,9 +469,12 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   );
                 })
                 .map((item) => {
-                const canAfford = xpBalance >= item.cost_xp;
+                const isAdmin = Boolean(user?.isPlatformAdmin || user?.is_platform_admin);
+                const canAfford = isAdmin || xpBalance >= item.cost_xp;
+                const isAvatarFrame = item.category === "moldura";
+                const isBannerFrame = item.category === "banner";
                 const vis = SHOP_VISUALS[item.slug] || {
-                  gradient: "linear-gradient(135deg, #1d7bff 0%, #0f172a 100%)",
+                  gradient: "linear-gradient(135deg, #0b1118 0%, #111926 100%)",
                   emoji: "🎁",
                 };
                 const bgImg = SHOP_VISUALS[item.slug] ? `/shop/${item.slug}.jpg` : null;
@@ -481,7 +484,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                     style={{
                       background: bgImg
                         ? `linear-gradient(180deg, rgba(13,19,24,0.35) 0%, rgba(13,19,24,0.88) 72%, rgba(13,19,24,0.97) 100%), url(${bgImg}) center/cover no-repeat`
-                        : "var(--bg-elevated)",
+                        : "linear-gradient(180deg, #0d141c 0%, #0b1016 100%)",
                       border: "1px solid var(--border)",
                       borderRadius: 16,
                       overflow: "hidden",
@@ -491,14 +494,57 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                   >
                     <div
                       style={{
-                        background: bgImg ? "transparent" : vis.gradient,
+                        background: bgImg ? "transparent" : "radial-gradient(circle at 35% 50%, rgba(29,123,255,0.16), transparent 65%)",
                         padding: "12px 14px",
                         display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        justifyContent: isAvatarFrame || isBannerFrame ? "space-between" : "flex-end",
                         position: "relative",
                       }}
                     >
+                      {isAvatarFrame && (
+                        <div
+                          className={`gaio-frame-${item.slug}`}
+                          style={{
+                            width: 54,
+                            height: 54,
+                            borderRadius: "50%",
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              borderRadius: "50%",
+                              background: "linear-gradient(135deg, #1d7bff 0%, #0f172a 100%)",
+                              display: "grid",
+                              placeItems: "center",
+                              fontWeight: 900,
+                              fontSize: 16,
+                              color: "#fff",
+                            }}
+                          >
+                            {(user?.name || "G").slice(0, 1).toUpperCase()}
+                          </div>
+                        </div>
+                      )}
+                      {isBannerFrame && (
+                        <div
+                          className={`gaio-${item.slug}`}
+                          style={{
+                            width: 120,
+                            height: 50,
+                            borderRadius: 10,
+                            background:
+                              item.slug === "banner-aurora-shimmer"
+                                ? "linear-gradient(120deg, #0f172a, #1d7bff55, #00d26a55, #a855f755, #0f172a)"
+                                : "linear-gradient(135deg, #0c1828 0%, #162a42 100%)",
+                          }}
+                        />
+                      )}
                       {item.badge_label && (
                         <span
                           style={{
@@ -510,6 +556,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
                             border: "1px solid rgba(255,255,255,0.22)",
                             color: "#fff",
                             backdropFilter: "blur(6px)",
+                            alignSelf: "flex-start",
                           }}
                         >
                           {item.badge_label}
