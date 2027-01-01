@@ -1,12 +1,12 @@
 -- Migration v9: Sistema de Impulsos (Boost) nas Comunidades
 
-alter table public.communities
+alter table public.servers
   add column if not exists boost_count integer not null default 0,
   add column if not exists boost_level integer not null default 0;
 
 create table if not exists public.community_boosts (
   id uuid primary key default gen_random_uuid(),
-  community_id uuid not null references public.communities(id) on delete cascade,
+  community_id uuid not null references public.servers(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   source text not null default 'xp' check (source in ('xp', 'plus', 'admin')),
   xp_spent integer not null default 0,
@@ -102,7 +102,7 @@ begin
     else 0
   end;
 
-  update public.communities
+  update public.servers
     set boost_count = v_new_count,
         boost_level = v_new_level
     where id = p_community_id;
