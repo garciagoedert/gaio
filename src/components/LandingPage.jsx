@@ -1,5 +1,6 @@
 "use client";
 
+import DesktopDownloads from "./DesktopDownloads";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -507,6 +508,7 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
             Abrir o Gaio no navegador
           </button>
         </div>
+        <DesktopDownloads />
       </main>
 
       {/* Seções de recursos abaixo da dobra */}
