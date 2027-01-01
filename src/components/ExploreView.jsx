@@ -13,7 +13,7 @@ import {
   BadgeCheck,
   Compass,
 } from "lucide-react";
-import { loadExploreServers, joinServer } from "../lib/gaioApi";
+import { loadExploreServers, joinServer, boostCommunity } from "../lib/gaioApi";
 
 const CATEGORIES = [
   { id: "all", label: "Início" },
@@ -151,6 +151,30 @@ export default function ExploreView({
     }
   }
 
+  async function handleBoost(srv) {
+    if (!user?.id) return;
+    setBusyId(srv.id);
+    setError("");
+    try {
+      const res = await boostCommunity(srv.id, "xp");
+      setServers((prev) =>
+        prev.map((item) =>
+          item.id === srv.id
+            ? {
+                ...item,
+                boostCount: res?.boost_count ?? (item.boostCount || 0) + 1,
+                boostLevel: res?.boost_level ?? item.boostLevel ?? 0,
+              }
+            : item
+        )
+      );
+    } catch (err) {
+      setError(err?.message || "Não foi possível impulsionar a comunidade.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const showCommunities = section === "all" || section === "communities";
   const showNews = section === "all" || section === "news";
   const showSponsors = section === "all" || section === "sponsors";
@@ -254,14 +278,17 @@ export default function ExploreView({
       <section
         style={{
           position: "relative",
-          overflow: "hidden",
+          minHeight: 196,
+          flexShrink: 0,
           padding: "46px 28px 42px",
           backgroundImage:
             "linear-gradient(90deg, rgba(11,15,25,0.88) 0%, rgba(17,21,48,0.68) 55%, rgba(17,21,48,0.35) 100%), url('/explore-hero-bg.jpg')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           color: "#fff",
-          display: "grid",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
           gap: 10,
         }}
       >
@@ -413,30 +440,76 @@ export default function ExploreView({
                         </div>
 
                         <div style={{ display: "grid", gap: 8 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: "var(--text-muted)" }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#00D26A" }} />
-                              Pública
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 11, color: "var(--text-muted)" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#00D26A" }} />
+                                Pública
+                              </span>
+                              <span>Gaio Oficial</span>
+                            </div>
+                            <span
+                              title="Nível 1 (2 impulsos): ícone animado · Nível 2 (5 impulsos): banner animado"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "2px 7px",
+                                borderRadius: 999,
+                                fontWeight: 700,
+                                fontSize: 10,
+                                background:
+                                  (srv.boostLevel || 0) >= 2
+                                    ? "rgba(250,204,21,0.16)"
+                                    : (srv.boostLevel || 0) >= 1
+                                      ? "rgba(168,85,247,0.18)"
+                                      : "rgba(255,255,255,0.06)",
+                                color:
+                                  (srv.boostLevel || 0) >= 2
+                                    ? "#facc15"
+                                    : (srv.boostLevel || 0) >= 1
+                                      ? "#c084fc"
+                                      : "var(--text-muted)",
+                              }}
+                            >
+                              ⚡ {srv.boostCount || 0} {srv.boostLevel >= 2 ? "· Nv 2" : srv.boostLevel >= 1 ? "· Nv 1" : ""}
                             </span>
-                            <span>Gaio Oficial</span>
                           </div>
-                          <button
-                            type="button"
-                            className={isMember ? "pill-btn" : "btn-primary"}
-                            style={{ justifyContent: "center", width: "100%", fontSize: 12, padding: "8px 12px" }}
-                            disabled={busyId === srv.id}
-                            onClick={() => handleJoin(srv)}
-                          >
-                            {isMember ? (
-                              <>
-                                <Check size={13} /> Abrir comunidade
-                              </>
-                            ) : busyId === srv.id ? (
-                              "Entrando..."
-                            ) : (
-                              "Entrar"
-                            )}
-                          </button>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button
+                              type="button"
+                              className={isMember ? "pill-btn" : "btn-primary"}
+                              style={{ justifyContent: "center", flex: 1, fontSize: 12, padding: "8px 12px" }}
+                              disabled={busyId === srv.id}
+                              onClick={() => handleJoin(srv)}
+                            >
+                              {isMember ? (
+                                <>
+                                  <Check size={13} /> Abrir comunidade
+                                </>
+                              ) : busyId === srv.id ? (
+                                "Entrando..."
+                              ) : (
+                                "Entrar"
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              className="pill-btn"
+                              title="Impulsionar comunidade (-200 XP)"
+                              disabled={busyId === srv.id}
+                              onClick={() => handleBoost(srv)}
+                              style={{
+                                padding: "8px 10px",
+                                fontSize: 12,
+                                borderColor: "rgba(168,85,247,0.35)",
+                                color: "#d8b4fe",
+                                background: "rgba(168,85,247,0.12)",
+                              }}
+                            >
+                              ⚡
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

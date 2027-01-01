@@ -1016,3 +1016,15 @@ export async function redeemShopItem({ userId, item, currentXp }) {
 
   return nextXp;
 }
+
+export async function boostCommunity(communityId, source = "xp") {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error("Supabase não configurado.");
+  }
+  const { data, error } = await supabase.rpc("boost_community", {
+    p_community_id: communityId,
+    p_source: source,
+  });
+  if (error) throw error;
+  return data;
+}
