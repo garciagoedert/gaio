@@ -631,3 +631,60 @@ export async function sendDirectMessage({ senderId, receiverId, content }) {
     }),
   };
 }
+
+export async function uploadMediaFile(file) {
+  if (!file) throw new Error("Arquivo inválido.");
+  const maxBytes = 15 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new Error("O arquivo deve ter no máximo 15 MB.");
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const isImage = file.type.startsWith("image/");
+  const isAudio = file.type.startsWith("audio/");
+
+  // Tenta subir no Supabase Storage (bucket gaio-media)
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
+      const { error: upErr } = await supabase.storage
+        .from("gaio-media")
+        .upload(path, file, { cacheControl: "3600", upsert: false });
+      if (!upErr) {
+        const { data } = supabase.storage.from("gaio-media").getPublicUrl(path);
+        if (data?.publicUrl) {
+          if (isImage) return `[img:${data.publicUrl}]`;
+          if (isAudio) return `[audio:${file.name}|${data.publicUrl}]`;
+          return `[file:${file.name}|${data.publicUrl}]`;
+        }
+      }
+    } catch {
+      // Fallback para data URL em imagens abaixo
+    }
+  }
+
+  // Fallback instantâneo para imagens caso o bucket ainda não esteja criado
+  if (isImage) {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Erro ao ler imagem."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Imagem inválida."));
+        img.onload = () => {
+          const ratio = Math.min(1, 1200 / img.width, 1200 / img.height);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * ratio));
+          canvas.height = Math.max(1, Math.round(img.height * ratio));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/webp", 0.85));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    return `[img:${dataUrl}]`;
+  }
+
+  throw new Error("Crie o bucket 'gaio-media' no Supabase Storage para enviar áudios e arquivos.");
+}

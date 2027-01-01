@@ -27,7 +27,9 @@ import {
   Mail,
   Sun,
   Moon,
+  Paperclip,
 } from "lucide-react";
+import MessageContent from "./MessageContent";
 import {
   INITIAL_SERVERS,
   INITIAL_MEMBERS,
@@ -47,6 +49,7 @@ import {
   sendSupabaseMessage,
   deleteSupabaseMessage,
   loadMyInvites,
+  uploadMediaFile,
 } from "../lib/gaioApi";
 
 const STORAGE_KEY = "gaio_state_v2";
@@ -1328,7 +1331,7 @@ export default function GaioApp() {
                         </span>
                         <span className="msg-time">{msg.time}</span>
                       </div>
-                      <p className="msg-text">{msg.text}</p>
+                      <MessageContent content={msg.text} />
                     </div>
                     <div className="msg-actions">
                       {msg.authorId === currentUser.id && (
@@ -1348,6 +1351,50 @@ export default function GaioApp() {
 
             <form className="composer-wrap" onSubmit={handleSendMessage}>
               <div className="composer-box">
+                <label
+                  className="icon-btn"
+                  title="Anexar imagem, áudio ou arquivo"
+                  style={{ cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}
+                >
+                  <Paperclip size={16} />
+                  <input
+                    type="file"
+                    accept="image/*,audio/*,video/*,.pdf,.zip,.doc,.docx,.txt"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file || !activeChannel?.id) return;
+                      try {
+                        setMediaError("");
+                        const token = await uploadMediaFile(file);
+                        const nowTime = new Date().toLocaleTimeString("pt-BR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        });
+                        const localMsg = {
+                          id: `m-${Date.now()}`,
+                          authorId: currentUser.id,
+                          text: token,
+                          time: nowTime,
+                        };
+                        if (isSupabaseConfigured && supabase && activeServer?.source === "supabase") {
+                          await sendSupabaseMessage({
+                            channelId: activeChannel.id,
+                            authorId: currentUser.id,
+                            content: token,
+                          });
+                        }
+                        setMessagesByChannel((prev) => ({
+                          ...prev,
+                          [activeChannel.id]: [...(prev[activeChannel.id] || []), localMsg],
+                        }));
+                      } catch (err) {
+                        setMediaError(err?.message || "Erro ao enviar arquivo.");
+                      }
+                    }}
+                  />
+                </label>
                 <input
                   className="composer-input"
                   value={draft}

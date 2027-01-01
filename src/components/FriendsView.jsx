@@ -10,7 +10,9 @@ import {
   Send,
   Trash2,
   Clock,
+  Paperclip,
 } from "lucide-react";
+import MessageContent from "./MessageContent";
 import {
   loadFriendships,
   sendFriendRequest,
@@ -18,6 +20,7 @@ import {
   removeFriendship,
   loadDirectMessages,
   sendDirectMessage,
+  uploadMediaFile,
 } from "../lib/gaioApi";
 
 export default function FriendsView({
@@ -193,7 +196,7 @@ export default function FriendsView({
                       </span>
                       <span className="msg-time">{m.timestamp}</span>
                     </div>
-                    <div className="msg-text">{m.content}</div>
+                    <MessageContent content={m.content} />
                   </div>
                 </div>
               );
@@ -221,6 +224,35 @@ export default function FriendsView({
               boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
             }}
           >
+            <label
+              className="icon-btn"
+              title="Anexar imagem, áudio ou arquivo"
+              style={{ cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}
+            >
+              <Paperclip size={16} />
+              <input
+                type="file"
+                accept="image/*,audio/*,video/*,.pdf,.zip,.doc,.docx,.txt"
+                style={{ display: "none" }}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file || !selectedFriend?.id || !user?.id) return;
+                  try {
+                    setError("");
+                    const token = await uploadMediaFile(file);
+                    const msg = await sendDirectMessage({
+                      senderId: user.id,
+                      receiverId: selectedFriend.id,
+                      content: token,
+                    });
+                    if (msg) setMessages((prev) => [...prev, msg]);
+                  } catch (err) {
+                    setError(err?.message || "Erro ao enviar arquivo.");
+                  }
+                }}
+              />
+            </label>
             <input
               placeholder={`Conversar com ${selectedFriend.name}...`}
               value={draft}
