@@ -821,13 +821,27 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
       <footer
         style={{
           borderTop: "1px solid rgba(255,255,255,0.08)",
-          padding: "24px 28px",
+          padding: "26px 28px 34px",
           textAlign: "center",
           fontSize: 13,
           color: "rgba(255,255,255,0.58)",
+          display: "grid",
+          gap: 10,
+          justifyItems: "center",
         }}
       >
-        Gaio — Feito no Brasil • Powered by Supabase &amp; LiveKit Cloud.
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "center" }}>
+          <a href="/privacidade" style={{ color: "rgba(255,255,255,0.74)", textDecoration: "none" }}>
+            Política de Privacidade
+          </a>
+          <a href="/termos" style={{ color: "rgba(255,255,255,0.74)", textDecoration: "none" }}>
+            Termos de Uso
+          </a>
+          <a href="/diretrizes" style={{ color: "rgba(255,255,255,0.74)", textDecoration: "none" }}>
+            Diretrizes da Comunidade
+          </a>
+        </div>
+        <div>Gaio — Feito no Brasil</div>
       </footer>
 
       {/* Modal limpo de Autenticação */}
