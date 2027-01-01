@@ -290,6 +290,9 @@ export default function GaioApp() {
           inviteCode: s.inviteCode || "",
           iconUrl: s.iconUrl || "",
           bannerUrl: s.bannerUrl || "",
+          category: s.category || "entretenimento",
+          boostCount: s.boostCount || 0,
+          boostLevel: s.boostLevel || 0,
           source: "supabase",
           channels: s.channels.length
             ? s.channels
