@@ -873,3 +873,146 @@ export async function deleteWebmailMessage(id) {
   const { error } = await supabase.from("webmail_messages").delete().eq("id", id);
   if (error) throw error;
 }
+
+/* ---------- XP, Convites & Lojinha ---------- */
+
+const DEFAULT_SHOP_ITEMS = [
+  {
+    id: "local-fundos",
+    slug: "fundos-call-exclusivos",
+    title: "Fundos exclusivos para call",
+    description: "Desbloqueie cenários especiais para usar com a câmera desligada.",
+    category: "visual",
+    cost_xp: 150,
+    badge_label: "VISUAL",
+  },
+  {
+    id: "local-selo",
+    slug: "selo-pioneiro",
+    title: 'Selo "Pioneiro" no perfil',
+    description: "Mostre que você ajudou a construir o Gaio desde o começo.",
+    category: "perfil",
+    cost_xp: 250,
+    badge_label: "EXCLUSIVO",
+  },
+  {
+    id: "local-plus-7d",
+    slug: "gaio-plus-7d",
+    title: "7 dias de Gaio Plus",
+    description: "Experimente os recursos Plus por uma semana usando seu XP.",
+    category: "beneficio",
+    cost_xp: 400,
+    badge_label: "PLUS",
+  },
+  {
+    id: "local-plus-30d",
+    slug: "gaio-plus-30d",
+    title: "30 dias de Gaio Plus",
+    description: "Um mês inteiro de Gaio Plus sem pagar nada em reais.",
+    category: "beneficio",
+    cost_xp: 1200,
+    badge_label: "POPULAR",
+  },
+];
+
+export async function ensureReferralCode(userId, username = "gaio") {
+  if (!isSupabaseConfigured || !supabase || !userId) return null;
+  const cleanBase = String(username || "gaio")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 10) || "gaio";
+  const generated = `${cleanBase}-${userId.slice(0, 4)}`;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("referral_code, xp_balance")
+    .eq("id", userId)
+    .single();
+  if (!error && data?.referral_code) return data;
+
+  const upd = await supabase
+    .from("profiles")
+    .update({ referral_code: generated })
+    .eq("id", userId)
+    .select("referral_code, xp_balance")
+    .single();
+  if (!upd.error && upd.data) return upd.data;
+  return { referral_code: generated, xp_balance: data?.xp_balance || 0 };
+}
+
+export async function loadXpLedger(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) return [];
+  const { data, error } = await supabase
+    .from("xp_ledger")
+    .select("id, amount, reason, kind, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data || [];
+}
+
+export async function loadMyReferrals(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) return [];
+  const { data, error } = await supabase
+    .from("referrals")
+    .select("id, invitee_id, code, status, xp_awarded, created_at")
+    .eq("inviter_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data || [];
+}
+
+export async function loadShopItems() {
+  if (!isSupabaseConfigured || !supabase) return DEFAULT_SHOP_ITEMS;
+  const { data, error } = await supabase
+    .from("shop_items")
+    .select("id, slug, title, description, category, cost_xp, badge_label")
+    .eq("active", true)
+    .order("sort_order", { ascending: true });
+  if (error || !data || data.length === 0) return DEFAULT_SHOP_ITEMS;
+  return data;
+}
+
+export async function loadMyRedemptions(userId) {
+  if (!isSupabaseConfigured || !supabase || !userId) return [];
+  const { data, error } = await supabase
+    .from("shop_redemptions")
+    .select("id, item_id, cost_xp, status, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data || [];
+}
+
+export async function redeemShopItem({ userId, item, currentXp }) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
+  if ((currentXp || 0) < item.cost_xp) {
+    throw new Error("XP insuficiente para resgatar este item.");
+  }
+  const nextXp = currentXp - item.cost_xp;
+  const { error: rErr } = await supabase.from("shop_redemptions").insert({
+    user_id: userId,
+    item_id: item.id,
+    cost_xp: item.cost_xp,
+    status: "fulfilled",
+  });
+  if (rErr) throw rErr;
+
+  await supabase.from("xp_ledger").insert({
+    user_id: userId,
+    amount: -item.cost_xp,
+    reason: `Resgate na Lojinha: ${item.title}`,
+    kind: "purchase",
+    ref_id: item.slug,
+  });
+
+  const { error: uErr } = await supabase
+    .from("profiles")
+    .update({ xp_balance: nextXp })
+    .eq("id", userId);
+  if (uErr) throw uErr;
+
+  return nextXp;
+}
