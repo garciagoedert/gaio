@@ -1,0 +1,20 @@
+{
+  "name": "gaio-desktop",
+  "version": "0.1.0",
+  "description": "Comunidades, mensagens e chamadas do Gaio",
+  "author": "Gaio",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "test:mac": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --publish never --mac dmg --x64 --arm64 -c.afterPack=./test-sign.cjs -c.directories.output=dist/test",
+    "test:win": "electron-builder --publish never --win --x64 -c.win.signExecutable=false -c.directories.output=dist/test-win"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

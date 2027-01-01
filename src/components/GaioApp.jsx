@@ -39,10 +39,12 @@ import {
   INITIAL_SERVERS,
   INITIAL_MEMBERS,
   INITIAL_MESSAGES,
-  INITIAL_VOICE_STATE,
+
 } from "../lib/mockData";
 import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
+import useCall from "./useCall";
+import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
 import FriendsView from "./FriendsView";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -96,22 +98,10 @@ export default function GaioApp() {
   const [messagesByChannel, setMessagesByChannel] = useState(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [showPicker, setShowPicker] = useState(false);
-  const [voiceState, setVoiceState] = useState(INITIAL_VOICE_STATE);
-  const [connectedVoiceId, setConnectedVoiceId] = useState(null);
-  const [muted, setMuted] = useState(false);
-  const [deafened, setDeafened] = useState(false);
-  const [videoOn, setVideoOn] = useState(false);
-  const [screenOn, setScreenOn] = useState(false);
   const [showMembers, setShowMembers] = useState(true);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [mediaError, setMediaError] = useState("");
-
-  // Streams reais do navegador
-  const [cameraStream, setCameraStream] = useState(null);
-  const [screenStream, setScreenStream] = useState(null);
-  const micStreamRef = useRef(null);
-  const audioCtxRef = useRef(null);
-  const rafRef = useRef(null);
+  const {settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
+    toggleMute, joinVoice, leaveVoice, cameraStream, screenStream, videoOn, screenOn,
+    toggleCamera, toggleScreen, mediaError, setMediaError} = useCall(currentUserId);
 
   // Modais
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
@@ -172,7 +162,7 @@ export default function GaioApp() {
         }
         if (saved.currentUserId) setCurrentUserId(saved.currentUserId);
         if (saved.messagesByChannel) setMessagesByChannel(saved.messagesByChannel);
-        if (saved.voiceState) setVoiceState(saved.voiceState);
+
       }
     } catch {
       // Ignora erro de storage
@@ -191,24 +181,15 @@ export default function GaioApp() {
           members,
           currentUserId,
           messagesByChannel,
-          voiceState,
+
         })
       );
     } catch {
       // Ignora quota
     }
-  }, [hydrated, servers, members, currentUserId, messagesByChannel, voiceState]);
+  }, [hydrated, servers, members, currentUserId, messagesByChannel]);
 
   // Limpar streams ao desmontar
-  useEffect(() => {
-    return () => {
-      stopMicMonitor();
-      if (cameraStream) cameraStream.getTracks().forEach((t) => t.stop());
-      if (screenStream) screenStream.getTracks().forEach((t) => t.stop());
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const memberMap = useMemo(() => {
     const map = {};
     for (const m of members) map[m.id] = m;
@@ -231,7 +212,7 @@ export default function GaioApp() {
   }
 
   async function handleLogout() {
-    if (connectedVoiceId) leaveVoice();
+    leaveVoice();
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut().catch(() => {});
     }
@@ -276,129 +257,7 @@ export default function GaioApp() {
 
   const currentMessages = messagesByChannel[activeChannel.id] || [];
 
-  // Funções de mídia real
-  function stopMicMonitor() {
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((t) => t.stop());
-      micStreamRef.current = null;
-    }
-    setIsSpeaking(false);
-  }
-
-  async function startMicMonitor() {
-    if (micStreamRef.current) return;
-    if (!navigator?.mediaDevices?.getUserMedia) {
-      setMediaError("Seu navegador não suporta acesso a microfone.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micStreamRef.current = stream;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-
-      const tick = () => {
-        if (!micStreamRef.current) return;
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i];
-        const avg = sum / data.length;
-        setIsSpeaking(avg > 18);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-      setMediaError("");
-    } catch {
-      setMediaError("Permissão de microfone negada ou indisponível.");
-    }
-  }
-
-  async function toggleMute() {
-    const next = !muted;
-    setMuted(next);
-    if (next) {
-      if (micStreamRef.current) {
-        micStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = false));
-      }
-      setIsSpeaking(false);
-    } else {
-      if (connectedVoiceId && !micStreamRef.current) {
-        await startMicMonitor();
-      } else if (micStreamRef.current) {
-        micStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = true));
-      }
-    }
-  }
-
-  async function toggleCamera() {
-    setMediaError("");
-    if (videoOn) {
-      if (cameraStream) cameraStream.getTracks().forEach((t) => t.stop());
-      setCameraStream(null);
-      setVideoOn(false);
-      return;
-    }
-    if (!navigator?.mediaDevices?.getUserMedia) {
-      setMediaError("Seu navegador não suporta câmera.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
-        audio: false,
-      });
-      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-        setCameraStream(null);
-        setVideoOn(false);
-      });
-      setCameraStream(stream);
-      setVideoOn(true);
-    } catch {
-      setMediaError("Permissão de câmera negada ou nenhuma câmera encontrada.");
-    }
-  }
-
-  async function toggleScreen() {
-    setMediaError("");
-    if (screenOn) {
-      if (screenStream) screenStream.getTracks().forEach((t) => t.stop());
-      setScreenStream(null);
-      setScreenOn(false);
-      return;
-    }
-    if (!navigator?.mediaDevices?.getDisplayMedia) {
-      setMediaError("Seu navegador não suporta compartilhamento de tela.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: false,
-      });
-      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-        setScreenStream(null);
-        setScreenOn(false);
-      });
-      setScreenStream(stream);
-      setScreenOn(true);
-    } catch {
-      setMediaError("Compartilhamento de tela cancelado.");
-    }
-  }
+  useDesktop(currentUser, servers, refreshSupabaseServers, setActiveView);
 
   function handleSelectServer(srv) {
     setActiveView("server");
@@ -621,59 +480,6 @@ export default function GaioApp() {
     }
   }
 
-  async function joinVoice(channelId) {
-    if (connectedVoiceId === channelId) return;
-    setVoiceState((prev) => {
-      const next = { ...prev };
-      if (connectedVoiceId && next[connectedVoiceId]) {
-        next[connectedVoiceId] = next[connectedVoiceId].filter((id) => id !== currentUser.id);
-      }
-      const list = next[channelId] || [];
-      if (!list.includes(currentUser.id)) {
-        next[channelId] = [...list, currentUser.id];
-      }
-      return next;
-    });
-    setConnectedVoiceId(channelId);
-    // Solicita token JWT real do LiveKit Cloud quando configurado
-    fetch("/api/livekit/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        room: channelId,
-        identity: currentUser.id,
-        name: currentUser.name,
-      }),
-    }).catch(() => {});
-    if (!muted) {
-      await startMicMonitor();
-    }
-  }
-
-  function leaveVoice() {
-    if (!connectedVoiceId) return;
-    setVoiceState((prev) => {
-      const next = { ...prev };
-      if (next[connectedVoiceId]) {
-        next[connectedVoiceId] = next[connectedVoiceId].filter((id) => id !== currentUser.id);
-      }
-      return next;
-    });
-    setConnectedVoiceId(null);
-    stopMicMonitor();
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((t) => t.stop());
-      setCameraStream(null);
-    }
-    if (screenStream) {
-      screenStream.getTracks().forEach((t) => t.stop());
-      setScreenStream(null);
-    }
-    setVideoOn(false);
-    setScreenOn(false);
-    setMediaError("");
-  }
-
   async function handleSendMessage(e) {
     e.preventDefault();
     const text = draft.trim();
@@ -728,7 +534,7 @@ export default function GaioApp() {
     return <Hash size={16} strokeWidth={2.2} />;
   }
 
-  const isOwner = !activeServer.ownerId || activeServer.ownerId === currentUser.id;
+  const isOwner = !activeServer.ownerId || activeServer.ownerId === currentUser?.id;
   const isVoiceView = activeChannel.type === "voice" || activeChannel.type === "stage";
   const stageOccupants = voiceState[activeChannel.id] || [];
 
@@ -972,9 +778,9 @@ export default function GaioApp() {
                     {(ch.type === "voice" || ch.type === "stage") && occupants.length > 0 && (
                       <div className="voice-occupants">
                         {occupants.map((uid) => {
-                          const member = memberMap[uid];
+                          const member = memberMap[uid] || (people[uid] && {name: people[uid].name, avatarText: makeInitials(people[uid].name), avatarBg:"#5865f2"});
                           if (!member) return null;
-                          const speaking = uid === currentUser.id ? isSpeaking && !muted : false;
+                          const speaking = people[uid]?.speaking;
                           return (
                             <div key={uid} className="voice-occupant">
                               <span
@@ -1202,15 +1008,16 @@ export default function GaioApp() {
           />
         ) : isVoiceView ? (
           <section className="voice-stage" aria-label="Palco de voz">
+            {settings}
             {mediaError && <div className="media-error">{mediaError}</div>}
 
             <div className="stage-grid">
               {stageOccupants.map((uid) => {
-                const member = memberMap[uid];
+                const member = memberMap[uid] || (people[uid] && {name: people[uid].name, avatarText: makeInitials(people[uid].name), avatarBg:"#5865f2"});
                 if (!member) return null;
                 const isMe = uid === currentUser.id;
-                const speaking = isMe ? isSpeaking && !muted : false;
-                const showMyCam = isMe && videoOn && cameraStream;
+                const speaking = people[uid]?.speaking;
+                const showMyCam = isMe ? cameraStream : people[uid]?.camera;
 
                 return (
                   <div
@@ -1224,7 +1031,7 @@ export default function GaioApp() {
                   >
                     {showMyCam ? (
                       <>
-                        <VideoStream stream={cameraStream} mirror />
+                        <VideoStream stream={showMyCam} mirror={isMe} />
                         <span className="tile-tag">Câmera</span>
                       </>
                     ) : (
@@ -1251,6 +1058,12 @@ export default function GaioApp() {
                 );
               })}
 
+              {stageOccupants.filter(uid=>uid!==currentUser.id && people[uid]?.screen).map(uid=>(
+                <div key={"screen-"+uid} className="stage-tile has-video" style={{gridColumn:"1 / -1",aspectRatio:"16 / 9"}}>
+                  <VideoStream stream={people[uid].screen} />
+                  <div className="tile-name">Tela de {people[uid].name}</div>
+                </div>
+              ))}
               {/* Tile separado para compartilhamento de tela */}
               {connectedVoiceId === activeChannel.id && screenOn && screenStream && (
                 <div className="stage-tile has-video" style={{ gridColumn: "1 / -1", aspectRatio: "16 / 7" }}>

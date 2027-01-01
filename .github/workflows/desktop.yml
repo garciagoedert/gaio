@@ -1,0 +1,61 @@
+name: Gaio Desktop
+on:
+  workflow_dispatch:
+    inputs:
+      signed:
+        type: boolean
+        default: false
+        description: Assinar e preparar atualizações para distribuição
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - if: ${{ !inputs.signed && runner.os == 'macOS' }}
+        run: npm run test:mac
+      - if: ${{ !inputs.signed && runner.os == 'Windows' }}
+        run: npm run test:win
+      - if: inputs.signed && runner.os == 'macOS'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          test -n "$APPLE_ID" && test -n "$APPLE_TEAM_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" || exit 1
+          npm pkg set signedUpdates=true --json
+          npm run dist -- --mac --x64 --arm64 -c.forceCodeSigning=true -c.mac.notarize=true
+      - if: inputs.signed && runner.os == 'Windows'
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          npm pkg set signedUpdates=true --json
+          npm run dist -- --win --x64 -c.forceCodeSigning=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaio-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+            desktop/dist/*.zip
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+            desktop/dist/test/*.dmg
+            desktop/dist/test-win/*.exe

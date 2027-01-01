@@ -514,7 +514,7 @@ export function InviteModal({ open, onClose, server, user, onAccepted, onServerS
   function handleCopyCode() {
     const code = server?.inviteCode || server?.id || "";
     if (!code) return;
-    navigator.clipboard?.writeText(code).catch(() => {});
+    navigator.clipboard?.writeText(server.inviteCode ? window.location.origin + "/?convite=" + encodeURIComponent(code) : code).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
@@ -583,7 +583,7 @@ export function InviteModal({ open, onClose, server, user, onAccepted, onServerS
                   onClick={handleCopyCode}
                 >
                   {copied ? <Check size={12} /> : <Copy size={12} />}{" "}
-                  {copied ? "Copiado!" : "Copiar código"}
+                  {copied ? "Copiado!" : server.inviteCode ? "Copiar link" : "Copiar código"}
                 </button>
               </div>
             )}
