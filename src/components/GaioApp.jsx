@@ -997,7 +997,7 @@ export default function GaioApp() {
             >
               {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
             </button>
-            {activeView === "community" && activeServer?.source === "supabase" && (
+            {activeView === "server" && activeServer?.source === "supabase" && (
               <button
                 className="pill-btn"
                 title="Impulsionar esta comunidade (Nível 1: ícone animado · Nível 2: banner animado)"
