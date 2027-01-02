@@ -130,7 +130,7 @@ export default function ExploreView({
       const matchesQuery = !q || text.includes(q);
       const matchesCat =
         category === "all" ||
-        (srv.category && srv.category.toLowerCase() === category) ||
+        (s.category && s.category.toLowerCase() === category) ||
         text.includes(category);
       return matchesQuery && matchesCat;
     });
