@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Heart, ArrowLeft, Star } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { games, findGame } from "./games";
@@ -14,6 +14,17 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
   const [gaioLives, setGaioLives] = useState([]);
   const [ytVideos, setYtVideos] = useState([]);
   const [activeYt, setActiveYt] = useState(null);
+  const ytPlayerRef = useRef(null);
+
+  function showVideo(video) {
+    setActiveYt(video);
+    requestAnimationFrame(() => {
+      ytPlayerRef.current?.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -179,7 +190,7 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
         <div className="gg-lives-block">
           <h3>No YouTube</h3>
           {activeYt && (
-            <div className="gg-live-player">
+            <div ref={ytPlayerRef} style={{ scrollMarginTop: 12 }} className="gg-live-player">
               <iframe
                 title={activeYt.title}
                 src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
@@ -202,7 +213,7 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
               <button
                 key={v.id}
                 className="gg-live-card"
-                onClick={() => setActiveYt(v)}
+                onClick={() => showVideo(v)}
               >
                 {v.thumbnail && (
                   <img

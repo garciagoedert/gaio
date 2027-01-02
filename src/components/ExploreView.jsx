@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Search,
   Sparkles,
@@ -155,6 +155,17 @@ export default function ExploreView({
   const [newsLoading, setNewsLoading] = useState(false);
   const [ytItems, setYtItems] = useState([]);
   const [activeYt, setActiveYt] = useState(null);
+  const ytPlayerRef = useRef(null);
+
+  function showVideo(video) {
+    setActiveYt(video);
+    requestAnimationFrame(() => {
+      ytPlayerRef.current?.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
+  }
 
   useEffect(() => {
     setSection(initialSection);
@@ -592,7 +603,7 @@ export default function ExploreView({
                   </span>
                 </div>
                 {activeYt && (
-                  <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--border)", background: "#000" }}>
+                  <div ref={ytPlayerRef} style={{ scrollMarginTop: 12, borderRadius: 12, overflow: "hidden", border: "1px solid var(--border)", background: "#000" }}>
                     <iframe
                       title={activeYt.title}
                       src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
@@ -617,7 +628,7 @@ export default function ExploreView({
                   {ytItems.map((v) => (
                     <button
                       key={v.id}
-                      onClick={() => setActiveYt(v)}
+                      onClick={() => showVideo(v)}
                       style={{
                         textAlign: "left",
                         padding: 0,
