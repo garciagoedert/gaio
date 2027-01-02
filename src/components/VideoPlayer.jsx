@@ -1,4 +1,5 @@
 "use client";
+import Cinema from "./Cinema";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Bookmark, Maximize2, Minimize2, X } from "lucide-react";
 
@@ -95,9 +96,9 @@ export default function VideoPlayer({ player, occupied, hub }) {
       clipPath: slot ? undefined : "none",
       boxShadow: slot ? "none" : "0 8px 32px #0009",
     }}>
-      <iframe title={video.title} src={twitch ? video.embed : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&start=${Number(video.start)||0}`}
+      {video.post ? <Cinema key={video.post} video={video}/> : <iframe title={video.title} src={twitch ? video.embed : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&start=${Number(video.start)||0}`}
         allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-        style={{ width: "100%", aspectRatio: "16 / 9", minHeight: twitch ? 300 : undefined, border: 0, display: "block" }} />
+        style={{ width: "100%", aspectRatio: "16 / 9", minHeight: twitch ? 300 : undefined, border: 0, display: "block" }} />}
       <div style={{ height: 40, display: "flex", alignItems: "center", gap: 4, padding: "0 6px 0 12px" }}>
         <a href={video.url} target="_blank" rel="noreferrer" title={twitch ? "Abrir na Twitch" : "Abrir no YouTube"}
           style={{ flex: 1, color: "white", fontSize: 12, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{video.title}</a>

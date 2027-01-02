@@ -17,6 +17,10 @@ export default function useCall(userId) {
     const previous = active.current;
     active.current = null;
     previous?.room?.disconnect();
+    if(previous?.lease){
+      clearInterval(previous.timer);
+      previous.pending.catch(()=>{}).finally(()=>supabase.from("hub_rooms").delete().eq("device",previous.lease.device));
+    }
     previous?.audio.forEach(el => el.remove());
     update({});
     error("");
@@ -74,7 +78,7 @@ export default function useCall(userId) {
     };
   }, [ptt]);
 
-  async function joinVoice(id) {
+  async function joinVoice(id, temporary=null) {
     if (active.current?.id === id) return;
     leaveVoice();
     const session = { id, audio: new Map(), queue: Promise.resolve() };
@@ -83,9 +87,23 @@ export default function useCall(userId) {
     try {
       const { data } = await supabase.auth.getSession();
       if (data.session?.user.id !== userId) throw Error("Entre novamente para usar a chamada.");
+      if(active.current!==session)return;
+      if(temporary){
+        const lease=session.lease={device:crypto.randomUUID(),room:id,server_id:temporary.serverId,title:temporary.name};
+        const renew=async()=>{
+          const {error:err}=await supabase.from("hub_rooms").upsert(lease,{onConflict:"device"});
+          if(err)throw Error("Não foi possível manter a sala temporária.");
+        };
+        session.pending=renew();
+        await session.pending;
+        if(active.current!==session)return;
+        session.timer=setInterval(()=>{
+          session.pending=session.pending.then(renew).catch(e=>{if(active.current===session){leaveVoice();error(e.message)}});
+        },45000);
+      }
       const res = await fetch("/api/livekit/token", {
         method:"POST", headers: { "Content-Type":"application/json", Authorization:"Bearer "+data.session.access_token },
-        body: JSON.stringify({ room:id })
+        body: JSON.stringify({ room:id, temporary:session.lease?.device })
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error);
@@ -107,7 +125,7 @@ export default function useCall(userId) {
           people[person.identity] = { name:person.name || "Participante", speaking:person.isSpeaking,
             camera:stream(Track.Source.Camera), screen:stream(Track.Source.ScreenShare) };
         }
-        update({ id, people, startedAt:session.startedAt, blocked: !room.canPlaybackAudio });
+        update({ id, temporary, people, startedAt:session.startedAt, blocked: !room.canPlaybackAudio });
       }
       for (const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.ActiveSpeakersChanged,
         E.LocalTrackPublished,E.LocalTrackUnpublished,E.TrackMuted,E.TrackUnmuted,E.AudioPlaybackStatusChanged,E.Reconnected])
@@ -203,7 +221,7 @@ export default function useCall(userId) {
       </label>
     </div>
   );
-  return { startedAt:call.startedAt, callNotice, settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
+  return { temporary:call.temporary, startedAt:call.startedAt, callNotice, settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
     voiceState:call.id ? {[call.id]:Object.keys(call.people)} : {}, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream:me?.camera, screenStream:me?.screen,
     videoOn:!!me?.camera, screenOn:!!me?.screen,

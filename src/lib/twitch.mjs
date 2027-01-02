@@ -102,3 +102,17 @@ export function createStreamsLoader(request = fetch) {
     }
   };
 }
+
+export async function followedStreams(env, names, request=fetch) {
+  const unique=[...new Set(names.map(n=>String(n).toLowerCase()).filter(n=>/^[a-z0-9_]{2,25}$/.test(n)))].slice(0,100);
+  if(!unique.length)return [];
+  const token=await getToken(env.TWITCH_CLIENT_ID,env.TWITCH_CLIENT_SECRET,request);
+  const params=new URLSearchParams({first:"100"});
+  for(const name of unique)params.append("user_login",name);
+  const response=await request("https://api.twitch.tv/helix/streams?"+params,{
+    headers:{"Client-ID":env.TWITCH_CLIENT_ID,Authorization:"Bearer "+token},
+    signal:AbortSignal.timeout(6500),cache:"no-store",
+  });
+  if(!response.ok){if(response.status===401)cachedToken=null;throw Error("Twitch")}
+  return (await response.json()).data.filter(s=>unique.includes(s.user_login)).map(normalizeStream);
+}

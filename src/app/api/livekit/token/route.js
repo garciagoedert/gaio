@@ -34,7 +34,12 @@ export async function POST(req) {
   const { data: { user } } = await db.auth.getUser(auth.slice(7));
   if (!user) return fail("Sessão inválida.", 401);
   const identity = user.id;
-  const { data: channel } = await db.from("channels").select("server_id")
+  const temp = body.temporary;
+  if(temp && (typeof temp!=="string"||!/^[0-9a-f-]{36}$/i.test(temp))) return fail("Sala inválida.",400);
+  const { data: channel } = temp ? await db.from("hub_rooms").select("server_id")
+    .eq("device",temp).eq("member_id",identity).eq("room",room)
+    .gt("touched",new Date(Date.now()-150000).toISOString()).maybeSingle()
+    : await db.from("channels").select("server_id")
     .eq("id",room).in("type",["voice","stage"]).maybeSingle();
   if (!channel) return fail("Canal indisponível.", 403);
   const [{data: member},{data: owner},{data: profile}] = await Promise.all([
@@ -51,13 +56,14 @@ export async function POST(req) {
     ttl: "2m",
   });
 
+  const roomName=temp ? `gaio-temp-${channel.server_id}-${room}` : `gaio-${room}`;
   at.addGrant({
     roomJoin: true,
-    room: `gaio-${room}`,
+    room: roomName,
     canPublish: true,
     canSubscribe: true,
   });
 
   const token = await at.toJwt();
-  return NextResponse.json({ token, url: livekitUrl, room: `gaio-${room}` });
+  return NextResponse.json({ token, url: livekitUrl, room: roomName });
 }

@@ -46,6 +46,8 @@ import LandingPage from "./LandingPage";
 import { ExploreModal, InviteModal, ServerSettingsModal, ProfileModal } from "./ExploreModal";
 import BoostModal from "./BoostModal";
 import NotificationsBell from "./NotificationsBell";
+import {useAlerts,useCallHistory} from "./HubExtras";
+import useRooms from "./useRooms";
 import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
@@ -117,7 +119,7 @@ export default function GaioApp() {
   const [showPicker, setShowPicker] = useState(false);
   const [showMembers, setShowMembers] = useState(true);
   const callDialog = useRef(null);
-  const {startedAt, callNotice, settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
+  const {temporary, startedAt, callNotice, settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream, screenStream, videoOn, screenOn,
     toggleCamera, toggleScreen, mediaError, setMediaError} = useCall(currentUserId);
 
@@ -253,6 +255,8 @@ export default function GaioApp() {
     activeView === "server" && activeServer?.source === "supabase" ? activeServer : null,
     !!connectedVoiceId, setFriendsList, setPendingFriendsCount);
   const hub = useHub(currentUser?.id, social, player.selection, connectedVoiceId);
+  hub.alertProblem=useAlerts(currentUser?.id,hub,player);
+  useCallHistory(currentUser?.id,connectedVoiceId);
   const [drawer, setDrawer] = useState(false);
   const direct = activeView === "friends" && friendsSection === "dm" ? selectedFriend : null;
   function messageFriend(friend) {
@@ -262,9 +266,12 @@ export default function GaioApp() {
     setDrawer(false);
   }
 
+  const [roomForm,showRoomForm]=useState(null);
+  const rooms=useRooms(activeServer,temporary,activeView==="server");
+  const channels=useMemo(()=>[...activeServer.channels,...rooms],[activeServer,rooms]);
   const activeChannel = useMemo(
     () =>
-      activeServer.channels.find((c) => c.id === activeChannelId) ||
+      channels.find((c) => c.id === activeChannelId) ||
       activeServer.channels[0] || {
         id: "empty",
         name: "geral",
@@ -272,26 +279,27 @@ export default function GaioApp() {
         category: "COMUNIDADE",
         topic: "",
       },
-    [activeServer, activeChannelId]
+    [activeServer, channels, activeChannelId]
   );
 
   const connectedVoiceChannel = useMemo(() => {
     if (!connectedVoiceId) return null;
+    if(temporary)return {...temporary,serverName:servers.find(s=>s.id===temporary.serverId)?.name};
     for (const s of servers) {
       const ch = s.channels.find((c) => c.id === connectedVoiceId);
       if (ch) return { ...ch, serverId: s.id, serverName: s.name };
     }
     return null;
-  }, [servers, connectedVoiceId]);
+  }, [servers, connectedVoiceId, temporary]);
 
   const groupedChannels = useMemo(() => {
     const groups = new Map();
-    for (const ch of activeServer.channels) {
+    for (const ch of channels) {
       if (!groups.has(ch.category)) groups.set(ch.category, []);
       groups.get(ch.category).push(ch);
     }
     return Array.from(groups.entries());
-  }, [activeServer]);
+  }, [channels]);
 
   const currentMessages = messagesByChannel[activeChannel.id] || [];
 
@@ -492,7 +500,7 @@ export default function GaioApp() {
     );
     setActiveChannelId(ch.id);
     if (ch.type === "voice" || ch.type === "stage") {
-      joinVoice(ch.id);
+      joinVoice(ch.id,ch.temporary?ch:null);
     }
     setNewChannelName("");
     setNewChannelTopic("");
@@ -539,7 +547,7 @@ export default function GaioApp() {
   function handleSelectChannel(ch) {
     setActiveChannelId(ch.id);
     if (ch.type === "voice" || ch.type === "stage") {
-      joinVoice(ch.id);
+      joinVoice(ch.id,ch.temporary?ch:null);
     }
   }
 
@@ -867,11 +875,25 @@ export default function GaioApp() {
         </div>
 
         <nav className="channel-list">
+          {activeServer.source==="supabase" && (roomForm===activeServer.id ? (
+            <form key={activeServer.id} style={{padding:10,display:"grid",gap:8}} onSubmit={e=>{
+              e.preventDefault();
+              const name=e.currentTarget.elements.room.value.trim();
+              if(!name)return;
+              showRoomForm(null);
+              handleSelectChannel({id:crypto.randomUUID(),serverId:activeServer.id,name,type:"voice",category:"TEMPORÁRIAS",temporary:true});
+            }}>
+              <input name="room" className="field-input" style={{minWidth:0,width:"100%"}} autoFocus required maxLength={40} placeholder="Nome da sala" aria-label="Nome da sala temporária"/>
+              <small>Visível na comunidade até todos saírem.</small>
+              <button type="submit" className="pill-btn primary">Criar e entrar em voz</button>
+              <button type="button" className="pill-btn" onClick={()=>showRoomForm(null)}>Cancelar</button>
+            </form>
+          ) : <button className="channel-item" onClick={()=>showRoomForm(activeServer.id)}><Plus size={16}/> Sala temporária</button>)}
           {groupedChannels.map(([category, channels]) => (
             <div key={category} className="cat-group">
               <div className="cat-label">
                 <span>{category}</span>
-                {isOwner && (
+                {isOwner && category!=="TEMPORÁRIAS" && (
                   <button
                     className="cat-add-btn"
                     title={`Criar canal em ${category}`}
@@ -901,12 +923,12 @@ export default function GaioApp() {
                         onClick={() => handleSelectChannel(ch)}
                       >
                         {renderChannelIcon(ch.type)}
-                        <span>{ch.name}</span>
+                        <span>{ch.name}{ch.temporary&&!isJoined&&ch.count?" · "+ch.count:""}</span>
                         {(ch.type === "voice" || ch.type === "stage") && occupants.length > 0 && (
                           <span className="channel-count">{occupants.length}</span>
                         )}
                       </button>
-                      {activeServer.channels.length > 1 && (
+                      {!ch.temporary && activeServer.channels.length > 1 && (
                         <button
                           className="channel-del-btn"
                           title="Excluir canal"
@@ -1085,7 +1107,7 @@ export default function GaioApp() {
             {isVoiceView && connectedVoiceId !== activeChannel.id && (
               <button
                 className="pill-btn primary"
-                onClick={() => joinVoice(activeChannel.id)}
+                onClick={() => joinVoice(activeChannel.id,activeChannel.temporary?activeChannel:null)}
               >
                 <Volume2 size={14} /> Entrar na call
               </button>

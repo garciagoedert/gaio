@@ -13,6 +13,7 @@ import {
   Bookmark,
   Settings2,
 } from "lucide-react";
+import {AlertSettings,Annual} from "./HubExtras";
 import ReleaseCalendar from "./ReleaseCalendar";
 import "./hub.css";
 
@@ -373,19 +374,13 @@ function Card({ p, user, names, servers, action, play, hub }) {
               play({
                 ...link,
                 title: p.body,
-                start:
-                  p.kind === "watch" && Date.parse(d.when) < Date.now()
-                    ? Math.floor((Date.now() - Date.parse(d.when)) / 1000)
-                    : 0,
+                post:p.kind==="watch"?p.id:null,
+                host:own,
               })
             }
           >
             ▶{" "}
-            {link.login
-              ? "Abrir live"
-              : p.kind === "watch" && Date.parse(d.when) < Date.now()
-                ? "Entrar no horário da sessão"
-                : "Assistir"}
+            {p.kind==="watch"?(own?"Conduzir sessão":"Entrar na sessão"):link.login?"Abrir live":"Assistir"}
           </button>
           <button onClick={() => hub.bookmark({ ...link, title: p.body })}>
             {hub.saved.some((v) => v.url === link.url)
@@ -734,7 +729,8 @@ export default function SocialHub({
     }
   }
   function play(item) {
-    if (item.login)
+    if(item.post)player.select({source:"hub",video:{...item,provider:item.login?"twitch":"youtube"}});
+    else if (item.login)
       player.playTwitch({ name: item.title, login: item.login }, "hub");
     else player.select({ source: "hub", video: item });
   }
@@ -954,7 +950,7 @@ export default function SocialHub({
               <div className="hub-card">
                 <h3>Seguindo na Twitch</h3>
                 <small>
-                  O Explorar avisa quando estes canais aparecem nas lives da
+                  Ative alertas em Preferências. O Explorar também avisa quando estes canais aparecem nas lives da
                   categoria aberta.
                 </small>
                 {hub.data.following.map((login) => (
@@ -1023,10 +1019,11 @@ export default function SocialHub({
           </>
         )}
         {tab === "Conquistas" && (
-          <Stats rows={active} {...{ user, names, friends, hub }} />
+          <><Annual user={user}/><Stats rows={active} {...{ user, names, friends, hub }} /></>
         )}
         {tab === "Preferências" && (
           <div className="hub-card">
+            <AlertSettings hub={hub}/>
             <h3>Identidade no feed</h3>
             <small>
               Cor das iniciais nas próximas publicações e música opcional para
