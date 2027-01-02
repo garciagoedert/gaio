@@ -1,3 +1,4 @@
+import { findGame } from "./games";
 import { useState } from "react";
 import { Headphones, Gamepad2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -11,7 +12,7 @@ function Portrait({ person, status }) {
   </span>;
 }
 
-function ProfileCard({activity,person, friend, servers, user, message, status, close, call}) {
+function ProfileCard({openGame,activity,person, friend, servers, user, message, status, close, call}) {
   const [target,setTarget]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
@@ -46,6 +47,7 @@ function ProfileCard({activity,person, friend, servers, user, message, status, c
     <strong>{person.name}</strong>
     <small>@{person.handle} · {labels[status]}{call && " · Em chamada"}</small>
     <ActivityLines entry={activity}/>
+    {findGame(activity?.game) && <button className="pill-btn" onClick={()=>{close?.();openGame(findGame(activity.game).name)}}>Ver jogo ↗</button>}
     {person.role && <b style={{color:person.color}}>{person.role}</b>}
     {person.customStatus && <em>{person.customStatus}</em>}
     {person.bio && <p>{person.bio}</p>}
@@ -64,7 +66,7 @@ function ProfileCard({activity,person, friend, servers, user, message, status, c
   </div>;
 }
 
-export default function SocialPanel({social,server,servers,user,friends,view,dm,message,hide}) {
+export default function SocialPanel({openGame,social,server,servers,user,friends,view,dm,message,hide}) {
   const [open,setOpen]=useState(null);
   const {live,roster,recent,problem}=social;
   const community=view==="server";
@@ -98,7 +100,7 @@ export default function SocialPanel({social,server,servers,user,friends,view,dm,
   return <div className="members-scroll social-panel">
     <button className="social-close" onClick={hide}>Fechar painel</button>
     {problem && <small>Presença temporariamente indisponível</small>}
-    {selected ? <ProfileCard activity={live[selected.id]} key={selected.id} person={selected} user={user}
+    {selected ? <ProfileCard openGame={openGame} activity={live[selected.id]} key={selected.id} person={selected} user={user}
       friend={byId.get(selected.id)} status={live[selected.id]?.status || "offline"}
       call={live[selected.id]?.call} message={message}
       servers={servers.filter(s=>s.source==="supabase" && (!community || s.id!==server.id))}

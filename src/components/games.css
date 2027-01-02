@@ -1,0 +1,148 @@
+.gg {
+  overflow: auto;
+  flex: 1;
+  color: var(--text);
+  padding: clamp(14px, 3vw, 44px);
+}
+.gg > div {
+  max-width: 1100px;
+  margin: auto;
+}
+.gg h1,
+.gg h2 {
+  margin: 6px 0 18px;
+  letter-spacing: -0.035em;
+}
+.gg small {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  color: var(--br-green);
+}
+.gg p,
+.gg legend {
+  color: var(--text-soft);
+  line-height: 1.55;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gg fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 18px 0;
+}
+.gg :is(button, input, select, textarea) {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  padding: 10px 13px;
+  margin: 0 6px 7px 0;
+  font-size: 14px;
+}
+.gg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.gg button:hover,
+.gg button[aria-pressed="true"],
+.gg .gg-action {
+  border-color: var(--br-green);
+  color: var(--br-green);
+  background: var(--br-green-dim);
+}
+.gg button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gg-tools {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.gg input {
+  flex: 1;
+  min-width: 130px;
+}
+.gg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.gg-grid button {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  margin: 0;
+  background: var(--bg-elevated);
+}
+.gg-grid span {
+  display: block;
+  padding: 12px;
+  font-size: 13px;
+}
+.gg-cover {
+  position: relative;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  background: linear-gradient(var(--angle), #101427, var(--ink), #141928);
+  container-type: inline-size;
+  border-radius: 9px;
+}
+.gg-cover svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.gg-cover strong {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: end;
+  color: white;
+  background: linear-gradient(transparent 35%, #070b19ed);
+  font-size: 12cqw;
+  padding: 8%;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+.gg-detail {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+.gg-detail .gg-cover {
+  width: min(220px, 100%);
+  align-self: start;
+}
+.gg-detail > div + div {
+  flex: 1;
+  min-width: min(260px, 100%);
+  padding-top: 14px;
+}
+.gg textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+}
+.gg article,
+.gg section + section {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+.gg .gg-star {
+  background: none;
+  color: var(--br-yellow);
+  border: 0;
+  padding: 5px;
+}

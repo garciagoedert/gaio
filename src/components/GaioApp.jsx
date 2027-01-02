@@ -49,6 +49,7 @@ import NotificationsBell from "./NotificationsBell";
 import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
+import GameLibrary from "./GameLibrary";
 import ExploreView from "./ExploreView";
 import SocialPanel from "./SocialPanel";
 import useSocial from "./useSocial";
@@ -121,6 +122,7 @@ export default function GaioApp() {
   const [theme, setTheme] = useState("light"); // "light" | "dark"
   const [reportTarget, setReportTarget] = useState(null);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [gameName,setGameName]=useState(null);
   const [exploreSection, setExploreSection] = useState("all"); // "all" | "communities" | "news" | "sponsors"
   const [friendsSection, setFriendsSection] = useState("all"); // "all" | "pending" | "add" | "dm"
   const [selectedFriend, setSelectedFriend] = useState(null);
@@ -776,6 +778,7 @@ export default function GaioApp() {
                 <div className="cat-label"><span>DESCOBRIR</span></div>
                 {[
                   { id: "all", label: "Visão geral" },
+                  { id: "games", label: "Biblioteca de jogos" },
                   { id: "communities", label: "Comunidades públicas" },
                   { id: "news", label: "Novidades do Gaio" },
                   { id: "sponsors", label: "Patrocinadores" },
@@ -783,7 +786,7 @@ export default function GaioApp() {
                   <div key={item.id} className="channel-row">
                     <button
                       className={`channel-item ${exploreSection === item.id ? "active" : ""}`}
-                      onClick={() => setExploreSection(item.id)}
+                      onClick={() => {setGameName(null);setExploreSection(item.id)}}
                     >
                       <Compass size={15} />
                       <span>{item.label}</span>
@@ -1163,7 +1166,10 @@ export default function GaioApp() {
             onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (
-          exploreSection === "shop" ? (
+          exploreSection === "games" ? (
+            <GameLibrary key={currentUser.id} user={currentUser} friends={friendsList} live={social.live}
+              name={gameName} open={setGameName} message={messageFriend}/>
+          ) : exploreSection === "shop" ? (
             <ProfileView
               user={currentUser}
               section="shop"
@@ -1524,7 +1530,7 @@ export default function GaioApp() {
               muted={muted} videoOn={videoOn} toggleMute={toggleMute} toggleCamera={toggleCamera}
               leave={leaveVoice} expand={returnToCall} notice={callNotice} error={mediaError} />
           )}
-          {showMembers && <SocialPanel key={[currentUser.id,activeView,activeServer.id,direct?.id].join(":")}
+          {showMembers && <SocialPanel openGame={name=>{setGameName(name);setExploreSection("games");setActiveView("explore");setDrawer(false)}} key={[currentUser.id,activeView,activeServer.id,direct?.id].join(":")}
             social={social} user={currentUser} server={activeServer} servers={servers}
             view={activeView} friends={friendsList} dm={direct} message={messageFriend}
             hide={()=>setDrawer(false)} />}
