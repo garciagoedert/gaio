@@ -50,6 +50,7 @@ import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
+import CallDock from "./CallDock";
 import FriendsView from "./FriendsView";
 import ProfileView from "./ProfileView";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -107,7 +108,7 @@ export default function GaioApp() {
   const [showPicker, setShowPicker] = useState(false);
   const [showMembers, setShowMembers] = useState(true);
   const callDialog = useRef(null);
-  const {callNotice, settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
+  const {startedAt, callNotice, settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream, screenStream, videoOn, screenOn,
     toggleCamera, toggleScreen, mediaError, setMediaError} = useCall(currentUserId);
 
@@ -250,7 +251,7 @@ export default function GaioApp() {
     if (!connectedVoiceId) return null;
     for (const s of servers) {
       const ch = s.channels.find((c) => c.id === connectedVoiceId);
-      if (ch) return { ...ch, serverName: s.name };
+      if (ch) return { ...ch, serverId: s.id, serverName: s.name };
     }
     return null;
   }, [servers, connectedVoiceId]);
@@ -570,6 +571,13 @@ export default function GaioApp() {
 
   const isOwner = !activeServer.ownerId || activeServer.ownerId === currentUser?.id;
   const isVoiceView = activeChannel.type === "voice" || activeChannel.type === "stage";
+  const showDock = connectedVoiceChannel &&
+    !(activeView === "server" && activeChannel.id === connectedVoiceId && isVoiceView);
+  function returnToCall() {
+    setActiveServerId(connectedVoiceChannel.serverId);
+    setActiveChannelId(connectedVoiceId);
+    setActiveView("server");
+  }
   const stageOccupants = voiceState[activeChannel.id] || [];
 
   if (!hydrated) {
@@ -1477,8 +1485,15 @@ export default function GaioApp() {
       </main>
 
       {/* Sidebar de Membros */}
-      {showMembers && (
-        <aside className="members-sidebar" aria-label="Membros">
+      {(showMembers || showDock) && (
+        <aside className="members-sidebar" aria-label="Chamada e membros">
+          {showDock && (
+            <CallDock key={connectedVoiceId} channel={connectedVoiceChannel} people={people}
+              self={currentUser.id} startedAt={startedAt} Stream={VideoStream}
+              muted={muted} videoOn={videoOn} toggleMute={toggleMute} toggleCamera={toggleCamera}
+              leave={leaveVoice} expand={returnToCall} notice={callNotice} error={mediaError} />
+          )}
+          {showMembers && <div className="members-scroll">
           <div className="cat-label">
             <span>ONLINE — {members.length}</span>
           </div>
@@ -1510,6 +1525,7 @@ export default function GaioApp() {
               </div>
             );
           })}
+          </div>}
         </aside>
       )}
 

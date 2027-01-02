@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function useCall(userId) {
+  const streams = useRef(new WeakMap());
   const active = useRef(null);
   const [call, update] = useState({});
   const [mediaError, error] = useState("");
@@ -98,12 +99,15 @@ export default function useCall(userId) {
         for (const person of [local,...room.remoteParticipants.values()]) {
           const stream = source => {
             const track = person.getTrackPublication(source)?.track;
-            return track && !track.isMuted ? new MediaStream([track.mediaStreamTrack]) : null;
+            if (!track || track.isMuted) return null;
+            const media = track.mediaStreamTrack;
+            if (!streams.current.has(media)) streams.current.set(media, new MediaStream([media]));
+            return streams.current.get(media);
           };
           people[person.identity] = { name:person.name || "Participante", speaking:person.isSpeaking,
             camera:stream(Track.Source.Camera), screen:stream(Track.Source.ScreenShare) };
         }
-        update({ id, people, blocked: !room.canPlaybackAudio });
+        update({ id, people, startedAt:session.startedAt, blocked: !room.canPlaybackAudio });
       }
       for (const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.ActiveSpeakersChanged,
         E.LocalTrackPublished,E.LocalTrackUnpublished,E.TrackMuted,E.TrackUnmuted,E.AudioPlaybackStatusChanged,E.Reconnected])
@@ -128,6 +132,7 @@ export default function useCall(userId) {
       });
       await room.connect(result.url,result.token);
       if (active.current !== session) return room.disconnect();
+      session.startedAt = Date.now();
       session.ready = true;
       sync();
       microphone(desired.current);
@@ -198,7 +203,7 @@ export default function useCall(userId) {
       </label>
     </div>
   );
-  return { callNotice, settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
+  return { startedAt:call.startedAt, callNotice, settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
     voiceState:call.id ? {[call.id]:Object.keys(call.people)} : {}, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream:me?.camera, screenStream:me?.screen,
     videoOn:!!me?.camera, screenOn:!!me?.screen,

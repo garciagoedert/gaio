@@ -1567,3 +1567,52 @@ button {
   background-size: 300% 300%;
   animation: gaio-preset-flow 8s ease infinite;
 }
+
+/* A lista rola independentemente da chamada. */
+.members-scroll { display:flex; flex-direction:column; gap:14px; overflow-y:auto; min-height:0; }
+.call-dock {
+  flex:none; width:100%; max-height: min(70dvh, 370px); overflow:auto;
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:14px;
+  padding:6px; color:var(--text); font-size:12px;
+}
+.call-dock header, .call-dock header div, .dock-actions { display:flex; align-items:center; gap:4px; }
+.call-dock header div { flex:1; min-width:0; padding:8px 4px; user-select:none; }
+.call-dock header div svg { flex:none; }
+.call-dock b, .dock-tile span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.call-dock b::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#00cf77; }
+.call-dock time { margin-left:auto; font-variant-numeric:tabular-nums; color:var(--text-soft); }
+.call-dock button { display:grid; place-items:center; border-radius:9px; min-height:32px; min-width:30px; color:inherit; }
+.call-dock button:hover { background:var(--bg-hover); }
+.dock-actions { margin-top:5px; }
+.dock-actions button { flex:1; height:38px; background:var(--bg-sidebar); }
+.dock-actions button[aria-pressed=false] { color:var(--text-muted); }
+.dock-actions button:last-child { background:#cb3448; color:white; }
+.dock-tile {
+  position:relative; overflow:hidden; border:2px solid transparent; border-radius:10px;
+  display:grid; place-items:center; background:#172334; color:white; aspect-ratio:16/10;
+  cursor:zoom-in; width:100%;
+}
+.dock-tile.speaking { border-color:#00df80; }
+.dock-tile video { position:absolute; width:100%; height:100%; object-fit:cover; }
+.dock-tile.sharing video { object-fit:contain; }
+.dock-tile video.mirror { transform:scaleX(-1); }
+.dock-tile strong { font-size:18px; }
+.dock-tile span { position:absolute; bottom:3px; left:3px; max-width:94%; font-size:10px; background:#06101dc9; padding:2px 5px; border-radius:5px; }
+.dock-strip { display:flex; overflow-x:auto; gap:4px; margin-top:4px; }
+.dock-strip .dock-tile { flex:0 0 calc(50% - 2px); }
+.no-members .members-sidebar { display:contents; }
+.call-dock {
+  position:fixed; width:min(220px, 94vw); z-index:30; right:12px; bottom:80px;
+  left:var(--dock-x,auto); top:var(--dock-y,auto); height:max-content;
+  box-shadow:0 8px 32px #0004;
+}
+.call-dock header div { cursor:grab; touch-action:none; }
+@media (max-width:960px) {
+  .gaio-shell .members-sidebar { display:contents; }
+  .members-scroll { display:none; }
+}
+@media (min-width:960.01px) {
+  .gaio-shell:not(.no-members) .call-dock { position:static; width:100%; box-shadow:none; z-index:auto; }
+  .gaio-shell:not(.no-members) .call-dock header div { cursor:default; touch-action:auto; }
+  .gaio-shell:not(.no-members) .call-dock header div svg { display:none; }
+}
