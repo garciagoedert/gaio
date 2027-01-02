@@ -19,6 +19,8 @@ export async function getActiveSessionUser() {
       handle: profile.username,
       email: user.email,
       avatar: makeInitials(profile.display_name),
+      avatarUrl: profile.avatar_url || "",
+      customStatus: profile.custom_status || "",
       color: "#00D26A",
       role: "Membro",
       status: profile.status || "online",

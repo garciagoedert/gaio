@@ -301,7 +301,10 @@ export default function GaioApp() {
             : [{ id: `c-empty-${s.id}`, category: "COMUNIDADE", name: "geral", type: "text", topic: "" }],
         }));
         setServers((prev) => {
-          const localOnly = prev.filter((p) => p.source !== "supabase");
+          const remoteNames = new Set(mapped.map((m) => String(m.name || "").trim().toLowerCase()));
+          const localOnly = prev.filter(
+            (p) => p.source !== "supabase" && !remoteNames.has(String(p.name || "").trim().toLowerCase())
+          );
           return [...mapped, ...localOnly];
         });
         if (focusServerId) {
