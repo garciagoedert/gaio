@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Headphones, Gamepad2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { ActivityLines } from "./Activity";
 import { labels } from "./useSocial";
 
 function Portrait({ person, status }) {
@@ -10,7 +11,7 @@ function Portrait({ person, status }) {
   </span>;
 }
 
-function ProfileCard({person, friend, servers, user, message, status, close, call}) {
+function ProfileCard({activity,person, friend, servers, user, message, status, close, call}) {
   const [target,setTarget]=useState("");
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
@@ -44,6 +45,7 @@ function ProfileCard({person, friend, servers, user, message, status, close, cal
     <Portrait person={person} status={status}/>
     <strong>{person.name}</strong>
     <small>@{person.handle} · {labels[status]}{call && " · Em chamada"}</small>
+    <ActivityLines entry={activity}/>
     {person.role && <b style={{color:person.color}}>{person.role}</b>}
     {person.customStatus && <em>{person.customStatus}</em>}
     {person.bio && <p>{person.bio}</p>}
@@ -64,7 +66,7 @@ function ProfileCard({person, friend, servers, user, message, status, close, cal
 
 export default function SocialPanel({social,server,servers,user,friends,view,dm,message,hide}) {
   const [open,setOpen]=useState(null);
-  const {live,roster,mode,choose,recent,problem}=social;
+  const {live,roster,recent,problem}=social;
   const community=view==="server";
   const members=community ? roster.users || [] : friends;
   const byId=new Map(friends.map(f=>[f.id,f]));
@@ -86,6 +88,7 @@ export default function SocialPanel({social,server,servers,user,friends,view,dm,
             <b style={{color:p.color}}>{p.name}{p.id===user.id && " · você"}</b>
             <small>{live[p.id]?.call && <Headphones size={12}/>} {status==="gaming" && <Gamepad2 size={12}/>}
               {live[p.id]?.call ? "Em chamada" : labels[status]}{p.role && status==="offline" ? " · "+p.role : ""}</small>
+            <ActivityLines entry={live[p.id]}/>
           </span>
         </button>;
       })}
@@ -94,13 +97,8 @@ export default function SocialPanel({social,server,servers,user,friends,view,dm,
   const ranks=[...new Set([...online].sort((a,b)=>b.order-a.order).map(p=>p.role))];
   return <div className="members-scroll social-panel">
     <button className="social-close" onClick={hide}>Fechar painel</button>
-    {social.remote && <label>Minha presença
-      <select value={mode} onChange={e=>choose(e.target.value)}>
-        {Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
-      </select>
-    </label>}
     {problem && <small>Presença temporariamente indisponível</small>}
-    {selected ? <ProfileCard key={selected.id} person={selected} user={user}
+    {selected ? <ProfileCard activity={live[selected.id]} key={selected.id} person={selected} user={user}
       friend={byId.get(selected.id)} status={live[selected.id]?.status || "offline"}
       call={live[selected.id]?.call} message={message}
       servers={servers.filter(s=>s.source==="supabase" && (!community || s.id!==server.id))}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const RELEASE_BASE = "https://github.com/garciagoedert/gaio/releases/download/v0.1.2/";
+const RELEASE_BASE = "https://github.com/garciagoedert/gaio/releases/download/v0.1.4/";
 
 const TARGETS = {
   "mac-arm64": { label: "Mac Apple Silicon", file: "Gaio-arm64.dmg" },
@@ -51,7 +51,7 @@ export default function DesktopDownloads() {
 
   return (
     <section style={{ textAlign: "center", padding: "18px 16px" }} aria-label="Baixar Gaio Desktop">
-      <div style={{ fontWeight: 700, marginBottom: 12 }}>Gaio Desktop · v0.1.2 (versão de teste)</div>
+      <div style={{ fontWeight: 700, marginBottom: 12 }}>Gaio Desktop · v0.1.4 (versão de teste)</div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
         {matched ? (
           <a

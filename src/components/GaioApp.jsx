@@ -749,6 +749,7 @@ export default function GaioApp() {
                   { id: "invites", label: "Meus Convites", Icon: Mail },
                   { id: "shop", label: "Lojinha de XP", Icon: Compass },
                   { id: "profile", label: "Perfil & Aparência", Icon: Settings },
+                  { id: "activity", label: "Atividade e privacidade", Icon: Shield },
                   { id: "account", label: "Conta & Gaio Plus", Icon: Shield },
                 ].map(({ id, label, Icon }) => (
                   <div key={id} className="channel-row">
@@ -1033,6 +1034,11 @@ export default function GaioApp() {
                   <span className="header-topic">@{selectedFriend.handle}</span>
                 )}
               </>
+            ) : activeView === "profile" ? (
+              <>
+                <Settings size={17} />
+                <h1 className="header-title">Meu Perfil</h1>
+              </>
             ) : activeView === "explore" ? (
               <>
                 <Compass size={17} />
@@ -1153,6 +1159,7 @@ export default function GaioApp() {
           <ProfileView
             user={currentUser}
             section={profileSection}
+            presence={social.remote ? social : null}
             onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (

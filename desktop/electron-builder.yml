@@ -1,6 +1,6 @@
 appId: app.gaio.desktop
 productName: Gaio
-files: [main.cjs, preload.cjs, tray.png]
+files: [main.cjs, preload.cjs, activity.cjs, activity-ipc.cjs, tray.png]
 protocols:
   - name: Convites Gaio
     schemes: [gaio]
@@ -15,6 +15,7 @@ mac:
   icon: icon.png
   extendInfo:
     NSMicrophoneUsageDescription: O Gaio usa o microfone nas chamadas de voz.
+    NSAppleEventsUsageDescription: O Gaio consulta a faixa atual do Spotify quando você permite.
     NSCameraUsageDescription: O Gaio usa a câmera nas chamadas de vídeo.
 win:
   target: nsis

@@ -5,28 +5,28 @@ import { useEffect, useState } from "react";
 
 const VERSIONS = [
   {
-    version: "v0.1.2",
+    version: "v0.1.4",
     date: "Versão atual (teste)",
     current: true,
-    notes: "Cliente desktop com suporte a comunidades, chamadas de voz e vídeo, DMs e abertura automática de convites.",
+    notes: "Detecção opcional de jogos, biblioteca Steam e música do Spotify. Configure em Meu Perfil → Atividade e privacidade.",
     downloads: [
       {
         id: "mac-arm64",
         label: "Mac Apple Silicon (M1 / M2 / M3 / M4)",
         file: "Gaio-arm64.dmg",
-        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.2/Gaio-arm64.dmg",
+        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.4/Gaio-arm64.dmg",
       },
       {
         id: "mac-x64",
         label: "Mac Intel (x64)",
         file: "Gaio-x64.dmg",
-        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.2/Gaio-x64.dmg",
+        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.4/Gaio-x64.dmg",
       },
       {
         id: "win-x64",
         label: "Windows (64-bit)",
         file: "Gaio-Setup.exe",
-        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.2/Gaio-Setup.exe",
+        url: "https://github.com/garciagoedert/gaio/releases/download/v0.1.4/Gaio-Setup.exe",
       },
     ],
   },

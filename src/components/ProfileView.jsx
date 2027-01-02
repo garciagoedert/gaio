@@ -1,5 +1,7 @@
 "use client";
 
+import Activity from "./Activity";
+import { labels as presenceLabels } from "./useSocial";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -157,7 +159,7 @@ const cardStyle = (extra = {}) => ({
   ...extra,
 });
 
-export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
+export default function ProfileView({ user, presence, section = "xp", onOpenOldModal }) {
   const [form, setForm] = useState({
     display_name: user?.name || "",
     username: (user?.tag || "").replace(/^@/, ""),
@@ -300,6 +302,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
           </div>
         )}
 
+        {section === "activity" && <Activity presence={presence} />}
         {section === "xp" && (
           <div style={{ display: "grid", gap: 18 }}>
             <div
@@ -619,6 +622,17 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
               <textarea maxLength={180} value={form.bio} onChange={e=>setForm(f=>({...f,bio:e.target.value}))}
                 style={{background:"var(--bg-input)",color:"var(--text)",padding:10,borderRadius:10}}/>
             </label>
+            {presence && (
+              <label className="profile-presence">
+                Minha presença
+                <select value={presence.mode} onChange={e => presence.choose(e.target.value)}>
+                  {Object.entries(presenceLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <small>A mudança é aplicada na hora.</small>
+              </label>
+            )}
             <label style={{display:"grid",gap:6,fontSize:12}}>
               Status personalizado
               <input value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))} placeholder="ex.: Online no Gaio" style={{ background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }} />

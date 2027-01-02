@@ -96,6 +96,7 @@ function setup(){
   badge(0)
   win.on('close',e=>{if(!quitting){e.preventDefault();win.hide()}})
   win.on('focus',()=>badge(0))
+  require('./activity-ipc.cjs')({win,app,dialog,ipcMain,trusted})
   ipcMain.on('ready-invite',e=>{if(trusted(e.senderFrame)){ready=true;deliver()}})
   ipcMain.on('clear',e=>{if(trusted(e.senderFrame))badge(0)})
   ipcMain.on('notice',(e,kind)=>{

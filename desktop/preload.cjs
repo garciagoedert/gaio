@@ -6,6 +6,7 @@ function listen(channel,callback){
 }
 if(process.isMainFrame && location.origin==='https://gaio.app'){
   contextBridge.exposeInMainWorld('gaioDesktop',{
+    activity:(id,action,key,value)=>ipcRenderer.invoke("activity",id,action,key,value),
     onMute:fn=>listen('mute',fn),
     onInvite:fn=>{
       const off=listen('invite',fn)
