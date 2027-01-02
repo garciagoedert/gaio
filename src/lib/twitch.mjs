@@ -78,13 +78,13 @@ export function createStreamsLoader(request = fetch) {
       }
 
       let streamsRes = await request(
-        `https://api.twitch.tv/helix/streams?game_id=${encodeURIComponent(gameId)}&language=pt&first=6`,
+        `https://api.twitch.tv/helix/streams?game_id=${encodeURIComponent(gameId)}&language=pt&first=8`,
         { headers, cache: "no-store", signal: AbortSignal.timeout(6000) },
       );
       let rows = streamsRes.ok ? (await streamsRes.json())?.data || [] : [];
       if (!rows.length) {
         streamsRes = await request(
-          `https://api.twitch.tv/helix/streams?game_id=${encodeURIComponent(gameId)}&first=6`,
+          `https://api.twitch.tv/helix/streams?game_id=${encodeURIComponent(gameId)}&first=8`,
           { headers, cache: "no-store", signal: AbortSignal.timeout(6000) },
         );
         rows = streamsRes.ok ? (await streamsRes.json())?.data || [] : [];

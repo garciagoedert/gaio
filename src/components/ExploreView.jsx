@@ -189,7 +189,7 @@ export default function ExploreView({
       gamesList.map((name) =>
         fetch(`/api/games/streams?game=${encodeURIComponent(name)}`)
           .then((r) => (r.ok ? r.json() : {}))
-          .then((data) => (data.streams || []).slice(0, gamesList.length > 1 ? 3 : 6).map((s) => ({ ...s, game: name })))
+          .then((data) => (data.streams || []).slice(0, gamesList.length > 1 ? 4 : 8).map((s) => ({ ...s, game: name })))
           .catch(() => []),
       ),
     ).then((groups) => {
@@ -234,7 +234,7 @@ export default function ExploreView({
       noticias: "noticias brasil hoje",
     };
     setActiveYt(null);
-    fetch(`/api/youtube?q=${encodeURIComponent(ytQueryMap[category] || ytQueryMap.all)}&limit=6`)
+    fetch(`/api/youtube?q=${encodeURIComponent(ytQueryMap[category] || ytQueryMap.all)}&limit=8`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((data) => {
         if (alive) setYtItems(Array.isArray(data.items) ? data.items : []);

@@ -37,7 +37,7 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
         if (mounted) setLoading(false);
       });
 
-    fetch(`/api/youtube?q=${encodeURIComponent(cleanTitle + " gameplay")}&limit=6`, {
+    fetch(`/api/youtube?q=${encodeURIComponent(cleanTitle + " gameplay")}&limit=8`, {
       signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : { items: [] }))
