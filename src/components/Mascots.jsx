@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useId, useRef } from "react";
 
 const shapes = {

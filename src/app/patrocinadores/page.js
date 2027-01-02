@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Mascots, { HomeMascot } from "../../components/Mascots";
 
 export const metadata = {
   title: "Patrocínios e Anúncios — Gaio",
@@ -32,87 +33,186 @@ const FORMATS = [
 
 export default function PatrocinadoresPage() {
   return (
-    <main
+    <div
       style={{
         minHeight: "100vh",
-        background: "#0b0f19",
+        background:
+          "radial-gradient(circle at 82% 18%, rgba(88, 101, 242, 0.28) 0%, rgba(16, 22, 68, 0.92) 44%, #0b0f2a 100%)",
         color: "#f3f5f8",
-        padding: "48px 24px 72px",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      <div style={{ maxWidth: 960, margin: "0 auto", display: "grid", gap: 40 }}>
-        <div>
-          <Link
-            href="/"
-            style={{
-              fontSize: 13,
-              color: "#9aa4b2",
-              textDecoration: "none",
-            }}
-          >
-            ← Voltar para o Gaio
-          </Link>
-        </div>
-
-        <header style={{ display: "grid", gap: 14 }}>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              color: "#00D26A",
-              textTransform: "uppercase",
-            }}
-          >
-            Patrocínios &amp; Anúncios
+      {/* Header igual ao da home */}
+      <header
+        style={{
+          maxWidth: 1220,
+          margin: "0 auto",
+          padding: "20px 28px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
+          flexWrap: "wrap",
+        }}
+      >
+        <Link
+          href="/"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            fontWeight: 900,
+            fontSize: 20,
+            color: "#fff",
+            textDecoration: "none",
+          }}
+        >
+          <span style={{ display: "inline-flex", width: 32, height: 32 }}>
+            <HomeMascot />
           </span>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: "clamp(32px, 5vw, 52px)",
-              fontWeight: 900,
-              letterSpacing: "-0.02em",
-              lineHeight: 1.05,
-            }}
-          >
-            Anuncie e patrocine o Gaio
-          </h1>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 17,
-              color: "#b7c0ce",
-              maxWidth: 660,
-              lineHeight: 1.6,
-            }}
-          >
-            Conecte sua marca, jogo ou projeto com uma comunidade brasileira viva — reunindo
-            lives da Twitch e YouTube, biblioteca de jogos, notícias e chamadas em tempo real.
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
-            <a
-              href="mailto:oi@gaio.app?subject=Patroc%C3%ADnio%20%2F%20An%C3%BAncio%20no%20Gaio"
+          <span>Gaio</span>
+        </Link>
+
+        <nav
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 24,
+            fontSize: 14,
+            fontWeight: 600,
+            color: "rgba(255,255,255,0.86)",
+            flexWrap: "wrap",
+          }}
+        >
+          <Link href="/#recursos" style={{ color: "inherit", textDecoration: "none" }}>
+            Recursos
+          </Link>
+          <Link href="/#voz" style={{ color: "inherit", textDecoration: "none" }}>
+            Voz &amp; Vídeo
+          </Link>
+          <Link href="/#comunidades" style={{ color: "inherit", textDecoration: "none" }}>
+            Comunidades
+          </Link>
+          <Link href="/patrocinadores" style={{ color: "#00D26A", textDecoration: "none" }}>
+            Patrocinadores
+          </Link>
+        </nav>
+
+        <Link
+          href="/"
+          style={{
+            background: "#ffffff",
+            color: "#111827",
+            borderRadius: 999,
+            padding: "9px 20px",
+            fontSize: 13,
+            fontWeight: 700,
+            textDecoration: "none",
+          }}
+        >
+          Entrar
+        </Link>
+      </header>
+
+      <main
+        style={{
+          maxWidth: 1120,
+          margin: "0 auto",
+          padding: "36px 28px 80px",
+          display: "grid",
+          gap: 48,
+        }}
+      >
+        {/* Hero com os mascotes */}
+        <section
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
+            gap: 36,
+            alignItems: "center",
+          }}
+        >
+          <div style={{ display: "grid", gap: 16 }}>
+            <span
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "12px 22px",
-                borderRadius: 12,
-                background: "#00D26A",
-                color: "#06140c",
+                fontSize: 11,
                 fontWeight: 800,
-                fontSize: 14,
-                textDecoration: "none",
+                letterSpacing: "0.08em",
+                color: "#00D26A",
+                textTransform: "uppercase",
               }}
             >
-              Falar com oi@gaio.app ↗
-            </a>
+              Patrocínios &amp; Anúncios
+            </span>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: "clamp(34px, 5vw, 56px)",
+                fontWeight: 900,
+                letterSpacing: "-0.03em",
+                lineHeight: 1.02,
+              }}
+            >
+              Anuncie e patrocine o Gaio
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 17,
+                color: "rgba(255,255,255,0.8)",
+                maxWidth: 560,
+                lineHeight: 1.6,
+              }}
+            >
+              Conecte sua marca, jogo ou projeto com uma comunidade brasileira viva — reunindo
+              lives da Twitch e YouTube, biblioteca de jogos, notícias e chamadas em tempo real.
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
+              <a
+                href="mailto:oi@gaio.app?subject=Patroc%C3%ADnio%20%2F%20An%C3%BAncio%20no%20Gaio"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "13px 24px",
+                  borderRadius: 999,
+                  background: "#00D26A",
+                  color: "#06140c",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  textDecoration: "none",
+                }}
+              >
+                Falar com oi@gaio.app ↗
+              </a>
+              <Link
+                href="/"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "13px 22px",
+                  borderRadius: 999,
+                  background: "rgba(255,255,255,0.1)",
+                  color: "#fff",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  textDecoration: "none",
+                  border: "1px solid rgba(255,255,255,0.18)",
+                }}
+              >
+                Conhecer o Gaio
+              </Link>
+            </div>
           </div>
-        </header>
 
-        <section style={{ display: "grid", gap: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Formatos disponíveis</h2>
+          <div style={{ display: "grid", placeItems: "center", minHeight: 200 }}>
+            <Mascots hero />
+          </div>
+        </section>
+
+        {/* Formatos */}
+        <section style={{ display: "grid", gap: 18 }}>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Formatos disponíveis</h2>
           <div
             style={{
               display: "grid",
@@ -124,10 +224,10 @@ export default function PatrocinadoresPage() {
               <article
                 key={item.tag}
                 style={{
-                  padding: 22,
-                  borderRadius: 16,
-                  background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.09)",
+                  padding: 24,
+                  borderRadius: 18,
+                  background: "rgba(255,255,255,0.06)",
+                  border: "1px solid rgba(255,255,255,0.12)",
                   display: "grid",
                   gap: 10,
                 }}
@@ -142,8 +242,8 @@ export default function PatrocinadoresPage() {
                 >
                   {item.tag}
                 </span>
-                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{item.title}</h3>
-                <p style={{ margin: 0, fontSize: 14, color: "#b7c0ce", lineHeight: 1.55 }}>
+                <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{item.title}</h3>
+                <p style={{ margin: 0, fontSize: 14, color: "rgba(255,255,255,0.76)", lineHeight: 1.55 }}>
                   {item.description}
                 </p>
               </article>
@@ -151,22 +251,23 @@ export default function PatrocinadoresPage() {
           </div>
         </section>
 
+        {/* CTA final */}
         <section
           style={{
-            padding: 28,
-            borderRadius: 18,
-            background: "linear-gradient(135deg, rgba(0,210,106,0.12), rgba(29,123,255,0.10))",
-            border: "1px solid rgba(255,255,255,0.1)",
+            padding: 32,
+            borderRadius: 22,
+            background: "linear-gradient(135deg, rgba(0,210,106,0.16), rgba(88,101,242,0.18))",
+            border: "1px solid rgba(255,255,255,0.14)",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: 16,
+            gap: 18,
           }}
         >
           <div style={{ display: "grid", gap: 6 }}>
-            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Vamos conversar?</h2>
-            <p style={{ margin: 0, fontSize: 14, color: "#c9d2df" }}>
+            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>Vamos conversar?</h2>
+            <p style={{ margin: 0, fontSize: 15, color: "rgba(255,255,255,0.84)" }}>
               Envie sua proposta, ideia de parceria ou pedido de mídia kit para{" "}
               <strong>oi@gaio.app</strong>.
             </p>
@@ -176,8 +277,8 @@ export default function PatrocinadoresPage() {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              padding: "12px 20px",
-              borderRadius: 12,
+              padding: "13px 24px",
+              borderRadius: 999,
               background: "#fff",
               color: "#0b0f19",
               fontWeight: 800,
@@ -188,7 +289,7 @@ export default function PatrocinadoresPage() {
             Enviar e-mail →
           </a>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

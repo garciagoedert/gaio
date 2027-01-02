@@ -250,6 +250,9 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
           <a href="#amigos" style={{ color: "inherit", textDecoration: "none" }}>
             Amigos &amp; DMs
           </a>
+          <a href="/patrocinadores" style={{ color: "inherit", textDecoration: "none" }}>
+            Patrocinadores
+          </a>
         </nav>
 
         <button
@@ -744,6 +747,58 @@ export default function LandingPage({ accounts = [], onAuthSuccess }) {
           >
             Criar conta grátis <ArrowRight size={17} />
           </button>
+        </div>
+      </section>
+
+      <section
+        style={{
+          maxWidth: 1120,
+          margin: "0 auto",
+          padding: "0 28px 56px",
+        }}
+      >
+        <div
+          style={{
+            padding: "32px 36px",
+            borderRadius: 24,
+            background: "linear-gradient(135deg, rgba(0,210,106,0.14), rgba(88,101,242,0.16))",
+            border: "1px solid rgba(255,255,255,0.14)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 20,
+          }}
+        >
+          <div style={{ display: "grid", gap: 8, maxWidth: 600 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#00D26A" }}>
+              PATROCÍNIOS &amp; PARCERIAS
+            </span>
+            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>
+              Quer anunciar ou integrar sua marca ao Gaio?
+            </h2>
+            <p style={{ margin: 0, fontSize: 14, color: "rgba(255,255,255,0.78)", lineHeight: 1.55 }}>
+              Conheça os formatos de destaque no Explorar, campanhas de lançamento e integrações
+              nativas como o parceiro Trilha News.
+            </p>
+          </div>
+          <a
+            href="/patrocinadores"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "12px 22px",
+              borderRadius: 999,
+              background: "#fff",
+              color: "#0b0f19",
+              fontWeight: 800,
+              fontSize: 14,
+              textDecoration: "none",
+            }}
+          >
+            Ver formatos e contato →
+          </a>
         </div>
       </section>
 
