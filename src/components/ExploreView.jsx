@@ -652,6 +652,39 @@ export default function ExploreView({
               </section>
             )}
 
+            {category === "musica" && (
+              <section style={{ display: "grid", gap: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                    🎧 Playlists no Spotify
+                  </h3>
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    Player oficial · Brasil &amp; foco
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12 }}>
+                  {[
+                    { id: "37i9dQZEVXbMXbN3EUUhlg", title: "Top 50 – Brasil" },
+                    { id: "37i9dQZF1DWWQRwui0ExPn", title: "Lo-fi Beats" },
+                    { id: "37i9dQZF1DWTkIwO2HDifB", title: "Funk Hits" },
+                    { id: "37i9dQZF1DWTyiBJ6yEqeu", title: "Top Gaming Tracks" },
+                  ].map((pl) => (
+                    <iframe
+                      key={pl.id}
+                      title={pl.title}
+                      src={`https://open.spotify.com/embed/playlist/${pl.id}?utm_source=generator&theme=0`}
+                      width="100%"
+                      height="152"
+                      frameBorder="0"
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      loading="lazy"
+                      style={{ borderRadius: 12, display: "block", background: "var(--bg-elevated)" }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
             {category === "noticias" && (
               <section style={{ display: "grid", gap: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
