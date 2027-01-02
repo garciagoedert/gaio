@@ -87,6 +87,10 @@ const SPONSORS = [
 
 export default function ExploreView({
   user,
+  friends = [],
+  live = {},
+  onMessage,
+  onOpenGame,
   joinedServerIds = [],
   onJoined,
   onOpenServer,
@@ -99,10 +103,45 @@ export default function ExploreView({
   const [category, setCategory] = useState("all");
   const [error, setError] = useState("");
   const [section, setSection] = useState(initialSection);
+  const [liveStreams, setLiveStreams] = useState([]);
+  const [trendingGames, setTrendingGames] = useState([]);
 
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection]);
+
+  useEffect(() => {
+    let alive = true;
+    // Fetch trending games (IGDB covers)
+    fetch("/api/games/media")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        if (!alive || !data || typeof data !== "object") return;
+        const list = Object.entries(data)
+          .filter(([, v]) => v && v.cover)
+          .slice(0, 8)
+          .map(([key, v]) => ({ key, title: v.title || key, cover: v.cover }));
+        setTrendingGames(list);
+      })
+      .catch(() => {});
+
+    // Fetch top Twitch live streams across popular games
+    Promise.all([
+      fetch("/api/games/streams?game=Minecraft").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetch("/api/games/streams?game=VALORANT").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+    ]).then(([mc, val]) => {
+      if (!alive) return;
+      const merged = [
+        ...(mc.streams || []).slice(0, 3).map((s) => ({ ...s, game: "Minecraft" })),
+        ...(val.streams || []).slice(0, 3).map((s) => ({ ...s, game: "VALORANT" })),
+      ].sort((a, b) => (b.viewers || 0) - (a.viewers || 0));
+      setLiveStreams(merged);
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -326,6 +365,192 @@ export default function ExploreView({
       {/* Conteúdo principal */}
       <div style={{ padding: "24px 28px 44px", display: "grid", gap: 30 }}>
         {error && <div className="media-error">{error}</div>}
+
+        {/* Feed social dinâmico: Ao vivo + Amigos + Jogos em alta */}
+        {section === "all" && (
+          <>
+            {(() => {
+              const activeFriends = friends.filter((f) => live[f.id]?.game || live[f.id]?.music);
+              if (!activeFriends.length) return null;
+              return (
+                <section style={{ display: "grid", gap: 12 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                    👥 Acontecendo entre seus amigos
+                  </h3>
+                  <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>
+                    {activeFriends.map((f) => (
+                      <div
+                        key={f.id}
+                        style={{
+                          minWidth: 220,
+                          padding: "12px 14px",
+                          borderRadius: 12,
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border)",
+                          display: "grid",
+                          gap: 6,
+                        }}
+                      >
+                        <strong style={{ fontSize: 13 }}>{f.name}</strong>
+                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                          {live[f.id]?.game ? `🎮 ${live[f.id].game}` : `♫ ${live[f.id].music}`}
+                        </span>
+                        {onMessage && (
+                          <button
+                            onClick={() => onMessage(f)}
+                            style={{
+                              justifySelf: "start",
+                              fontSize: 11,
+                              padding: "4px 10px",
+                              borderRadius: 8,
+                              border: "1px solid var(--border)",
+                              background: "transparent",
+                              color: "#fff",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Conversar
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {liveStreams.length > 0 && (
+              <section style={{ display: "grid", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                    🔴 Ao vivo agora
+                  </h3>
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    Twitch · Brasil
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                    gap: 12,
+                  }}
+                >
+                  {liveStreams.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => onOpenGame && onOpenGame(s.game)}
+                      style={{
+                        textAlign: "left",
+                        padding: 0,
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        background: "var(--bg-elevated)",
+                        border: "1px solid var(--border)",
+                        color: "inherit",
+                        cursor: "pointer",
+                        display: "grid",
+                      }}
+                    >
+                      {s.thumbnail && (
+                        <img
+                          src={s.thumbnail}
+                          alt={s.title}
+                          loading="lazy"
+                          style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", display: "block" }}
+                        />
+                      )}
+                      <div style={{ padding: "10px 12px", display: "grid", gap: 4 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
+                          <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {s.name}
+                          </strong>
+                          <span style={{ color: "#ff5b5b", fontWeight: 700, flexShrink: 0 }}>
+                            ● {s.viewers.toLocaleString("pt-BR")}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{s.game}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {trendingGames.length > 0 && (
+              <section style={{ display: "grid", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                    🎮 Jogos em alta
+                  </h3>
+                  {onOpenGame && (
+                    <button
+                      onClick={() => onOpenGame(null)}
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        color: "#7aa7ff",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Ver biblioteca ↗
+                    </button>
+                  )}
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+                    gap: 12,
+                  }}
+                >
+                  {trendingGames.map((g) => (
+                    <button
+                      key={g.key}
+                      onClick={() => onOpenGame && onOpenGame(g.key)}
+                      style={{
+                        textAlign: "left",
+                        padding: 0,
+                        border: "none",
+                        background: "transparent",
+                        color: "inherit",
+                        cursor: "pointer",
+                        display: "grid",
+                        gap: 6,
+                      }}
+                    >
+                      <img
+                        src={g.cover}
+                        alt={g.title}
+                        loading="lazy"
+                        style={{
+                          width: "100%",
+                          aspectRatio: "3 / 4",
+                          objectFit: "cover",
+                          borderRadius: 10,
+                          border: "1px solid var(--border)",
+                          display: "block",
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {g.title}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
 
         {/* Comunidades em Destaque */}
         {showCommunities && (

@@ -117,7 +117,7 @@ export default function GaioApp() {
 
   // Modais
   const [modal, setModal] = useState(null); // "server" | "channel" | "users" | "invite" | "settings" | null
-  const [activeView, setActiveView] = useState("server"); // "server" | "explore" | "friends" | "profile"
+  const [activeView, setActiveView] = useState("explore"); // "server" | "explore" | "friends" | "profile"
   const [profileSection, setProfileSection] = useState("xp");
   const [theme, setTheme] = useState("light"); // "light" | "dark"
   const [reportTarget, setReportTarget] = useState(null);
@@ -1178,6 +1178,14 @@ export default function GaioApp() {
           ) : (
             <ExploreView
               user={currentUser}
+              friends={friendsList}
+              live={social.live}
+              onMessage={messageFriend}
+              onOpenGame={(name) => {
+                setGameName(name);
+                setExploreSection("games");
+                setActiveView("explore");
+              }}
               joinedServerIds={servers.filter((s) => s.source === "supabase").map((s) => s.id)}
               initialSection={exploreSection}
               onJoined={async (serverId) => {
