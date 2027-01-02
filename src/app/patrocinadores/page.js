@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Compass, Hash, Paperclip, Volume2 } from "lucide-react";
 import Mascots, { HomeMascot } from "../../components/Mascots";
 
 export const metadata = {
@@ -207,8 +208,120 @@ export default function PatrocinadoresPage() {
             </div>
           </div>
 
-          <div style={{ display: "grid", placeItems: "center", minHeight: 200 }}>
-            <Mascots hero />
+          <div style={{ position: "relative", paddingTop: 28 }}>
+            <div
+              style={{
+                position: "absolute",
+                top: -28,
+                right: 12,
+                zIndex: 2,
+                pointerEvents: "none",
+              }}
+            >
+              <Mascots hero />
+            </div>
+
+            <div
+              className="landing-preview"
+              style={{
+                background: "#101528",
+                borderRadius: 20,
+                border: "1px solid rgba(255,255,255,0.14)",
+                boxShadow: "0 30px 90px rgba(0,0,0,0.55)",
+                overflow: "hidden",
+                display: "grid",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              {/* Rail */}
+              <div
+                className="preview-rail"
+                style={{
+                  background: "#0b0e1c",
+                  padding: "12px 0",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <span className="landing-gaio-icon"><HomeMascot /></span>
+                <div style={{ width: 34, height: 34, borderRadius: 11, background: "#00D26A", color: "#081013", fontWeight: 800, fontSize: 12, display: "grid", placeItems: "center" }}>
+                  GB
+                </div>
+                <div style={{ width: 34, height: 34, borderRadius: 11, background: "#5865F2", color: "#fff", fontWeight: 800, fontSize: 12, display: "grid", placeItems: "center" }}>
+                  MA
+                </div>
+                <div style={{ width: 34, height: 34, borderRadius: 11, background: "rgba(255,255,255,0.08)", color: "#fff", display: "grid", placeItems: "center" }}>
+                  <Compass size={16} />
+                </div>
+              </div>
+
+              {/* Sidebar */}
+              <div className="preview-channels" style={{ background: "#141a31", padding: 12, alignContent: "start", gap: 14 }}>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>Gaio Brasil</div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.55 }}>COMUNIDADE</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", borderRadius: 7, background: "rgba(88,101,242,0.28)", fontSize: 12, fontWeight: 600 }}>
+                    <Hash size={13} /> geral
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", fontSize: 12, opacity: 0.72 }}>
+                    <Hash size={13} /> novidades
+                  </div>
+                </div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.55 }}>VOZ</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", fontSize: 12, color: "#00D26A", fontWeight: 700 }}>
+                    <Volume2 size={13} /> Resenha
+                  </div>
+                </div>
+              </div>
+
+              {/* Main chat mockup */}
+              <div className="preview-chat" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                <div style={{ display: "grid", gap: 12 }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, paddingBottom: 8, borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 6 }}>
+                    <Hash size={14} opacity={0.7} /> geral
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#00D26A", color: "#081013", fontWeight: 800, fontSize: 11, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                      PA
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 800 }}>Paulo <span style={{ fontSize: 10, opacity: 0.5, fontWeight: 500 }}>16:30</span></div>
+                      <div style={{ fontSize: 12, opacity: 0.85 }}>Bora entrar na call da Resenha? Acabei de subir o banner novo!</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#5865F2", color: "#fff", fontWeight: 800, fontSize: 11, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                      AL
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 800 }}>Alefy <span style={{ fontSize: 10, opacity: 0.5, fontWeight: 500 }}>16:31</span></div>
+                      <div style={{ fontSize: 12, opacity: 0.85 }}>Ficou muito bom! Tô entrando agora</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    borderRadius: 10,
+                    padding: "8px 12px",
+                    fontSize: 12,
+                    opacity: 0.55,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <span>Conversar em #geral...</span>
+                  <Paperclip size={13} />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
