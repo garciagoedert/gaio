@@ -474,7 +474,7 @@ export default function GameLibrary({
       .catch(() => {});
     return () => controller.abort();
   }, []);
-  const [limit, more] = useState(24);
+  const [limit, more] = useState(25);
   const [remote, show] = useState([]);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -792,21 +792,25 @@ export default function GameLibrary({
             </div>
             {busy && <p>Consultando IGDB…</p>}
             {limit < visible.length ? (
-              <button onClick={() => more(limit + 24)}>Ver mais jogos</button>
+              <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
+                <button onClick={() => more(limit + 25)}>Ver mais jogos</button>
+              </div>
             ) : enabled &&
               !end &&
               !busy &&
               tab === "Todos" &&
               !genre &&
               q.trim().length !== 1 ? (
-              <button
-                onClick={() => {
-                  setPage(page + 1);
-                  more(limit + 24);
-                }}
-              >
-                Explorar mais no IGDB
-              </button>
+              <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
+                <button
+                  onClick={() => {
+                    setPage(page + 1);
+                    more(limit + 25);
+                  }}
+                >
+                  Explorar mais no IGDB
+                </button>
+              </div>
             ) : null}
             {!busy && !visible.length && (
               <p>

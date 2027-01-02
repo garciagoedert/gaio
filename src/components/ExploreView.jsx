@@ -1115,7 +1115,8 @@ export default function ExploreView({
                     {sp.description}
                   </p>
                   <div style={{ marginTop: 4 }}>
-                    <span
+                    <a
+                      href="/patrocinadores"
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
@@ -1123,10 +1124,11 @@ export default function ExploreView({
                         fontSize: 12,
                         fontWeight: 700,
                         color: sp.accent,
+                        textDecoration: "none",
                       }}
                     >
                       {sp.cta} <ArrowUpRight size={13} />
-                    </span>
+                    </a>
                   </div>
                 </div>
               ))}
