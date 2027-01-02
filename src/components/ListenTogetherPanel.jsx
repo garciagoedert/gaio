@@ -24,7 +24,7 @@ function extractYouTubeId(input) {
   return null;
 }
 
-export default function ListenTogetherPanel({ channelId, channelName, currentUser, onClose }) {
+export default function ListenTogetherPanel({ channelId, channelName, currentUser, floating = false, onClose }) {
   const [urlInput, setUrlInput] = useState("");
   const [error, setError] = useState("");
   const [state, setState] = useState({
@@ -175,15 +175,33 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
 
   return (
     <div
-      style={{
-        margin: "8px 16px 0",
-        padding: "10px 12px",
-        borderRadius: 12,
-        background: "var(--bg-elevated, #151926)",
-        border: "1px solid var(--border, rgba(255,255,255,0.12))",
-        display: "grid",
-        gap: 8,
-      }}
+      style={
+        floating
+          ? {
+              position: "fixed",
+              right: 16,
+              bottom: 16,
+              width: 340,
+              maxWidth: "calc(100vw - 32px)",
+              zIndex: 60,
+              padding: "10px 12px",
+              borderRadius: 12,
+              background: "var(--bg-elevated, #151926)",
+              border: "1px solid var(--border, rgba(255,255,255,0.16))",
+              boxShadow: "0 18px 48px rgba(0,0,0,0.55)",
+              display: "grid",
+              gap: 8,
+            }
+          : {
+              margin: "8px 16px 0",
+              padding: "10px 12px",
+              borderRadius: 12,
+              background: "var(--bg-elevated, #151926)",
+              border: "1px solid var(--border, rgba(255,255,255,0.12))",
+              display: "grid",
+              gap: 8,
+            }
+      }
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -217,8 +235,8 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: currentTrack ? "240px 1fr" : "1fr",
-          gap: 12,
+          gridTemplateColumns: currentTrack && !floating ? "240px 1fr" : "1fr",
+          gap: 10,
           alignItems: "start",
         }}
       >

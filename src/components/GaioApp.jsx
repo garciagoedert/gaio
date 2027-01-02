@@ -107,7 +107,7 @@ export default function GaioApp() {
   const [currentUserId, setCurrentUserId] = useState(null);
   const [activeServerId, setActiveServerId] = useState(INITIAL_SERVERS[0].id);
   const [activeChannelId, setActiveChannelId] = useState("c-geral");
-  const [showListenTogether, setShowListenTogether] = useState(false);
+  const [listenChannel, setListenChannel] = useState(null);
   const [messagesByChannel, setMessagesByChannel] = useState(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [showPicker, setShowPicker] = useState(false);
@@ -1066,9 +1066,13 @@ export default function GaioApp() {
               <button
                 className="pill-btn"
                 title="Ouvir música juntos via YouTube"
-                onClick={() => setShowListenTogether((v) => !v)}
+                onClick={() =>
+                  setListenChannel((cur) =>
+                    cur?.id === activeChannel.id ? null : { id: activeChannel.id, name: activeChannel.name }
+                  )
+                }
               >
-                🎧 Ouvir junto
+                🎧 {listenChannel?.id === activeChannel.id ? "Fechar música" : "Ouvir junto"}
               </button>
             )}
             {isVoiceView && connectedVoiceId !== activeChannel.id && (
@@ -1340,14 +1344,6 @@ export default function GaioApp() {
           </section>
         ) : (
           <>
-            {showListenTogether && activeView === "server" && (
-              <ListenTogetherPanel
-                channelId={activeChannel.id}
-                channelName={activeChannel.name}
-                currentUser={currentUser}
-                onClose={() => setShowListenTogether(false)}
-              />
-            )}
             <section className="messages-wrap" aria-label="Mensagens">
               <div className="channel-welcome">
                 <div className="welcome-icon">
@@ -1790,6 +1786,16 @@ export default function GaioApp() {
       />
 
       <PlusModal open={plusOpen} onClose={() => setPlusOpen(false)} />
+      {/* Player persistente "Ouvir junto" — segue o usuário entre canais e abas */}
+      {listenChannel && (
+        <ListenTogetherPanel
+          channelId={listenChannel.id}
+          channelName={listenChannel.name}
+          currentUser={currentUser}
+          floating={activeView !== "server" || activeChannel?.id !== listenChannel.id}
+          onClose={() => setListenChannel(null)}
+        />
+      )}
     </div>
   );
 }
