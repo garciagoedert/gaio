@@ -49,6 +49,7 @@ import NotificationsBell from "./NotificationsBell";
 import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
+import VideoPlayer, { useVideoPlayer } from "./VideoPlayer";
 import GameLibrary from "./GameLibrary";
 import ExploreView from "./ExploreView";
 import SocialPanel from "./SocialPanel";
@@ -212,6 +213,7 @@ export default function GaioApp() {
     return map;
   }, [members]);
 
+  const player = useVideoPlayer(currentUserId);
   const currentUser = currentUserId ? memberMap[currentUserId] || null : null;
 
   function handleAuthSuccess(account) {
@@ -1182,7 +1184,7 @@ export default function GaioApp() {
           />
         ) : activeView === "explore" ? (
           exploreSection === "games" ? (
-            <GameLibrary key={currentUser.id} user={currentUser} friends={friendsList} live={social.live}
+            <GameLibrary player={player} key={currentUser.id} user={currentUser} friends={friendsList} live={social.live}
               name={gameName} open={setGameName} message={messageFriend}/>
           ) : exploreSection === "shop" ? (
             <ProfileView
@@ -1192,6 +1194,7 @@ export default function GaioApp() {
             />
           ) : (
             <ExploreView
+              player={player}
               user={currentUser}
               friends={friendsList}
               live={social.live}
@@ -1786,6 +1789,7 @@ export default function GaioApp() {
       />
 
       <PlusModal open={plusOpen} onClose={() => setPlusOpen(false)} />
+      <VideoPlayer player={player} occupied={Boolean(listenChannel || showDock)} />
       {/* Player persistente "Ouvir junto" — segue o usuário entre canais e abas */}
       {listenChannel && (
         <ListenTogetherPanel

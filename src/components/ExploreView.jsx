@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { VideoSlot } from "./VideoPlayer";
 import {
   Search,
   Sparkles,
@@ -132,6 +133,7 @@ const SPONSORS = [
 ];
 
 export default function ExploreView({
+  player,
   user,
   friends = [],
   live = {},
@@ -154,18 +156,7 @@ export default function ExploreView({
   const [newsItems, setNewsItems] = useState([]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [ytItems, setYtItems] = useState([]);
-  const [activeYt, setActiveYt] = useState(null);
-  const ytPlayerRef = useRef(null);
-
-  function showVideo(video) {
-    setActiveYt(video);
-    requestAnimationFrame(() => {
-      ytPlayerRef.current?.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
-    });
-  }
+  const source = "explore:" + category;
 
   useEffect(() => {
     setSection(initialSection);
@@ -244,7 +235,6 @@ export default function ExploreView({
       educacao: "ciencia educacao curiosidades brasil",
       noticias: "noticias brasil hoje",
     };
-    setActiveYt(null);
     fetch(`/api/youtube?q=${encodeURIComponent(ytQueryMap[category] || ytQueryMap.all)}&limit=8`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((data) => {
@@ -602,33 +592,12 @@ export default function ExploreView({
                     Brasil · Em destaque
                   </span>
                 </div>
-                {activeYt && (
-                  <div ref={ytPlayerRef} style={{ scrollMarginTop: 12, borderRadius: 12, overflow: "hidden", border: "1px solid var(--border)", background: "#000" }}>
-                    <iframe
-                      title={activeYt.title}
-                      src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
-                      allowFullScreen
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }}
-                    />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", fontSize: 12, background: "var(--bg-elevated)" }}>
-                      <strong>{activeYt.title}</strong>
-                      <div style={{ display: "flex", gap: 10 }}>
-                        <a href={activeYt.url} target="_blank" rel="noreferrer" style={{ color: "#7aa7ff" }}>
-                          Abrir no YouTube ↗
-                        </a>
-                        <button onClick={() => setActiveYt(null)} style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer" }}>
-                          Fechar
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <VideoSlot player={player} source={source} />
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
                   {ytItems.map((v) => (
                     <button
                       key={v.id}
-                      onClick={() => showVideo(v)}
+                      onClick={() => player.select({ video: v, source })}
                       style={{
                         textAlign: "left",
                         padding: 0,

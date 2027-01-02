@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
+import { VideoSlot } from "./VideoPlayer";
 import { Heart, ArrowLeft, Star } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { games, findGame } from "./games";
@@ -7,31 +8,19 @@ import "./games.css";
 import { trailers } from "./catalog";
 
 const shelves = ["Quero jogar", "Jogando", "Zerei", "Parei"];
-function GameLives({ gameTitle, friends = [], live = {}, message }) {
+function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
   const [streams, setStreams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
   const [gaioLives, setGaioLives] = useState([]);
   const [ytVideos, setYtVideos] = useState([]);
-  const [activeYt, setActiveYt] = useState(null);
-  const ytPlayerRef = useRef(null);
-
-  function showVideo(video) {
-    setActiveYt(video);
-    requestAnimationFrame(() => {
-      ytPlayerRef.current?.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
-    });
-  }
+  const source = "game:" + gameTitle;
 
   useEffect(() => {
     let mounted = true;
     const controller = new AbortController();
     setLoading(true);
     setActive(null);
-    setActiveYt(null);
 
     const cleanTitle = (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim();
     fetch(`/api/games/streams?game=${encodeURIComponent(cleanTitle)}`, {
@@ -189,31 +178,13 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
       {ytVideos.length > 0 && (
         <div className="gg-lives-block">
           <h3>No YouTube</h3>
-          {activeYt && (
-            <div ref={ytPlayerRef} style={{ scrollMarginTop: 12 }} className="gg-live-player">
-              <iframe
-                title={activeYt.title}
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-              <div className="gg-live-player-bar">
-                <span><strong>{activeYt.title}</strong></span>
-                <div>
-                  <a href={activeYt.url} target="_blank" rel="noreferrer">
-                    Abrir no YouTube ↗
-                  </a>
-                  <button onClick={() => setActiveYt(null)}>Fechar player</button>
-                </div>
-              </div>
-            </div>
-          )}
+          <VideoSlot player={player} source={source} />
           <div className="gg-lives-grid">
             {ytVideos.map((v) => (
               <button
                 key={v.id}
                 className="gg-live-card"
-                onClick={() => showVideo(v)}
+                onClick={() => player.select({ video: v, source })}
               >
                 {v.thumbnail && (
                   <img
@@ -462,6 +433,7 @@ function Reviews({ game, user }) {
   );
 }
 export default function GameLibrary({
+  player,
   user,
   friends,
   live,
@@ -743,6 +715,7 @@ export default function GameLibrary({
               catalog={catalog}
             />
             <GameLives
+              player={player}
               key={"lives" + name}
               gameTitle={info?.title || name}
               friends={friends}
