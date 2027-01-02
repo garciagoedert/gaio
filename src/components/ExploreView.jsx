@@ -153,6 +153,8 @@ export default function ExploreView({
   const [trendingGames, setTrendingGames] = useState([]);
   const [newsItems, setNewsItems] = useState([]);
   const [newsLoading, setNewsLoading] = useState(false);
+  const [ytItems, setYtItems] = useState([]);
+  const [activeYt, setActiveYt] = useState(null);
 
   useEffect(() => {
     setSection(initialSection);
@@ -214,6 +216,31 @@ export default function ExploreView({
       })
       .finally(() => {
         if (alive) setNewsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [category]);
+
+  useEffect(() => {
+    let alive = true;
+    const ytQueryMap = {
+      all: "games brasil gameplay",
+      gamer: "gameplay brasil lancamentos jogos",
+      musica: "musica ao vivo brasil",
+      entretenimento: "entretenimento podcast brasil",
+      tecnologia: "tecnologia programacao ia brasil",
+      educacao: "ciencia educacao curiosidades brasil",
+      noticias: "noticias brasil hoje",
+    };
+    setActiveYt(null);
+    fetch(`/api/youtube?q=${encodeURIComponent(ytQueryMap[category] || ytQueryMap.all)}&limit=6`)
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => {
+        if (alive) setYtItems(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (alive) setYtItems([]);
       });
     return () => {
       alive = false;
@@ -547,6 +574,77 @@ export default function ExploreView({
                           </span>
                         </div>
                         <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{s.game}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {ytItems.length > 0 && (
+              <section style={{ display: "grid", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                    ▶️ No YouTube
+                  </h3>
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    Brasil · Em destaque
+                  </span>
+                </div>
+                {activeYt && (
+                  <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--border)", background: "#000" }}>
+                    <iframe
+                      title={activeYt.title}
+                      src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }}
+                    />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", fontSize: 12, background: "var(--bg-elevated)" }}>
+                      <strong>{activeYt.title}</strong>
+                      <div style={{ display: "flex", gap: 10 }}>
+                        <a href={activeYt.url} target="_blank" rel="noreferrer" style={{ color: "#7aa7ff" }}>
+                          Abrir no YouTube ↗
+                        </a>
+                        <button onClick={() => setActiveYt(null)} style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer" }}>
+                          Fechar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
+                  {ytItems.map((v) => (
+                    <button
+                      key={v.id}
+                      onClick={() => setActiveYt(v)}
+                      style={{
+                        textAlign: "left",
+                        padding: 0,
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        background: "var(--bg-elevated)",
+                        border: "1px solid var(--border)",
+                        color: "inherit",
+                        cursor: "pointer",
+                        display: "grid",
+                      }}
+                    >
+                      {v.thumbnail && (
+                        <img
+                          src={v.thumbnail}
+                          alt={v.title}
+                          loading="lazy"
+                          style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", display: "block" }}
+                        />
+                      )}
+                      <div style={{ padding: "10px 12px", display: "grid", gap: 4 }}>
+                        <strong style={{ fontSize: 12, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                          {v.title}
+                        </strong>
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          {v.isLive ? "🔴 AO VIVO · " : ""}{v.channel}
+                        </span>
                       </div>
                     </button>
                   ))}
