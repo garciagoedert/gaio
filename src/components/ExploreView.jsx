@@ -23,7 +23,53 @@ const CATEGORIES = [
   { id: "entretenimento", label: "Entretenimento" },
   { id: "tecnologia", label: "Tecnologia" },
   { id: "educacao", label: "Educação" },
+  { id: "noticias", label: "Notícias" },
 ];
+
+const CATEGORY_CONFIG = {
+  all: {
+    title: "Encontre sua comunidade no Gaio",
+    subtitle: "Há sempre um lugar para você, seja para jogar, ouvir música, conversar ou aprender.",
+    streams: ["Minecraft", "VALORANT"],
+    streamLabel: "Twitch · Brasil",
+  },
+  gamer: {
+    title: "Mundo Gamer no Gaio",
+    subtitle: "Lives em tempo real, jogos em alta, avaliações e comunidades para jogar junto.",
+    streams: ["VALORANT", "Minecraft", "League of Legends"],
+    streamLabel: "Games · Twitch",
+  },
+  musica: {
+    title: "Música ao vivo e em grupo",
+    subtitle: "Descubra lives musicais, veja o que seus amigos estão ouvindo e entre em comunidades.",
+    streams: ["Music"],
+    streamLabel: "Música · Twitch",
+  },
+  entretenimento: {
+    title: "Entretenimento e conversa",
+    subtitle: "Lives de IRL, bate-papo, cultura pop e comunidades para passar o tempo.",
+    streams: ["Just Chatting"],
+    streamLabel: "Just Chatting · Twitch",
+  },
+  tecnologia: {
+    title: "Tecnologia e desenvolvimento",
+    subtitle: "Lives de código, desenvolvimento de jogos, IA e comunidades tech.",
+    streams: ["Software and Game Development"],
+    streamLabel: "Dev & Tech · Twitch",
+  },
+  educacao: {
+    title: "Educação, ciência e estudo",
+    subtitle: "Salas abertas, lives de ciência e comunidades para aprender em grupo.",
+    streams: ["Science & Technology"],
+    streamLabel: "Ciência & Estudo · Twitch",
+  },
+  noticias: {
+    title: "Mundo & Notícias",
+    subtitle: "Em breve, integração oficial com o parceiro Trilha News direto no Gaio.",
+    streams: ["Just Chatting"],
+    streamLabel: "Destaques · Twitch",
+  },
+};
 
 const NEWS_CARDS = [
   {
@@ -125,23 +171,32 @@ export default function ExploreView({
       })
       .catch(() => {});
 
-    // Fetch top Twitch live streams across popular games
-    Promise.all([
-      fetch("/api/games/streams?game=Minecraft").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetch("/api/games/streams?game=VALORANT").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-    ]).then(([mc, val]) => {
-      if (!alive) return;
-      const merged = [
-        ...(mc.streams || []).slice(0, 3).map((s) => ({ ...s, game: "Minecraft" })),
-        ...(val.streams || []).slice(0, 3).map((s) => ({ ...s, game: "VALORANT" })),
-      ].sort((a, b) => (b.viewers || 0) - (a.viewers || 0));
-      setLiveStreams(merged);
-    });
-
     return () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const cfg = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all;
+    const gamesList = cfg.streams || ["Minecraft"];
+    setLiveStreams([]);
+    Promise.all(
+      gamesList.map((name) =>
+        fetch(`/api/games/streams?game=${encodeURIComponent(name)}`)
+          .then((r) => (r.ok ? r.json() : {}))
+          .then((data) => (data.streams || []).slice(0, gamesList.length > 1 ? 3 : 6).map((s) => ({ ...s, game: name })))
+          .catch(() => []),
+      ),
+    ).then((groups) => {
+      if (!alive) return;
+      const merged = groups.flat().sort((a, b) => (b.viewers || 0) - (a.viewers || 0));
+      setLiveStreams(merged);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [category]);
 
   useEffect(() => {
     let alive = true;
@@ -347,7 +402,7 @@ export default function ExploreView({
             textTransform: "uppercase",
           }}
         >
-          Encontre sua comunidade no Gaio
+          {(CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all).title}
         </h2>
         <p
           style={{
@@ -358,7 +413,7 @@ export default function ExploreView({
             lineHeight: 1.5,
           }}
         >
-          Há sempre um lugar para você, seja para jogar, ouvir música, conversar ou aprender.
+          {(CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all).subtitle}
         </p>
       </section>
 
@@ -426,7 +481,7 @@ export default function ExploreView({
                     🔴 Ao vivo agora
                   </h3>
                   <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    Twitch · Brasil
+                    {(CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all).streamLabel}
                   </span>
                 </div>
                 <div
@@ -477,7 +532,49 @@ export default function ExploreView({
               </section>
             )}
 
-            {trendingGames.length > 0 && (
+            {category === "noticias" && (
+              <section
+                style={{
+                  padding: "18px 20px",
+                  borderRadius: 14,
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "grid", gap: 4 }}>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: "#00D26A", letterSpacing: "0.05em" }}>
+                    PARCEIRO GAIO · FASE 2
+                  </span>
+                  <strong style={{ fontSize: 16 }}>Trilha News</strong>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                    Espaço pronto para puxar manchetes e atualizações em tempo real do trilhanews.com.
+                  </span>
+                </div>
+                <a
+                  href="https://trilhanews.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    padding: "8px 14px",
+                    borderRadius: 10,
+                    border: "1px solid var(--border)",
+                    color: "#fff",
+                    textDecoration: "none",
+                  }}
+                >
+                  Visitar trilhanews.com ↗
+                </a>
+              </section>
+            )}
+
+            {(category === "all" || category === "gamer") && trendingGames.length > 0 && (
               <section style={{ display: "grid", gap: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                   <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
