@@ -322,11 +322,29 @@ export default function GaioApp() {
     }
   }
 
-  // Sincronizar servidores e convites quando o usuário autentica no Supabase
+  // Sincronizar servidores, perfil e convites quando o usuário autentica no Supabase
   useEffect(() => {
     if (!currentUser || !isSupabaseConfigured || !supabase) return;
     if (String(currentUser.id).includes("-")) {
       refreshSupabaseServers(currentUser.id);
+      import("../lib/gaioApi").then(({ getActiveSessionUser }) =>
+        getActiveSessionUser().then((fresh) => {
+          if (!fresh || fresh.id !== currentUser.id) return;
+          setMembers((prev) =>
+            prev.map((m) =>
+              m.id === fresh.id
+                ? {
+                    ...m,
+                    name: fresh.name || m.name,
+                    handle: fresh.handle || m.handle,
+                    avatarUrl: fresh.avatarUrl || m.avatarUrl || "",
+                    customStatus: fresh.customStatus ?? m.customStatus ?? "",
+                  }
+                : m
+            )
+          );
+        })
+      ).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
