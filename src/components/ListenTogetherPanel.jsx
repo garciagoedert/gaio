@@ -176,19 +176,19 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
   return (
     <div
       style={{
-        margin: "12px 16px 0",
-        padding: 14,
-        borderRadius: 14,
+        margin: "8px 16px 0",
+        padding: "10px 12px",
+        borderRadius: 12,
         background: "var(--bg-elevated, #151926)",
         border: "1px solid var(--border, rgba(255,255,255,0.12))",
         display: "grid",
-        gap: 12,
+        gap: 8,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Music size={16} color="#00D26A" />
-          <strong style={{ fontSize: 13 }}>
+          <Music size={14} color="#00D26A" />
+          <strong style={{ fontSize: 12 }}>
             Ouvir junto · #{channelName || "canal"}
           </strong>
           {state.updatedBy && (
@@ -210,50 +210,20 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
             placeItems: "center",
           }}
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       </div>
 
-      <form onSubmit={handleAdd} style={{ display: "flex", gap: 8 }}>
-        <input
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Cole um link do YouTube para adicionar à fila..."
-          style={{
-            flex: 1,
-            background: "rgba(0,0,0,0.28)",
-            border: "1px solid var(--border, rgba(255,255,255,0.14))",
-            borderRadius: 8,
-            padding: "8px 10px",
-            color: "#fff",
-            fontSize: 12,
-            outline: "none",
-          }}
-        />
-        <button
-          type="submit"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "8px 12px",
-            borderRadius: 8,
-            border: "none",
-            background: "#00D26A",
-            color: "#06140c",
-            fontWeight: 800,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={14} /> Adicionar
-        </button>
-      </form>
-      {error && <div style={{ fontSize: 11, color: "#ff7b7b" }}>{error}</div>}
-
-      {currentTrack && (
-        <div style={{ display: "grid", gap: 10 }}>
-          <div style={{ borderRadius: 10, overflow: "hidden", background: "#000", maxWidth: 480 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: currentTrack ? "240px 1fr" : "1fr",
+          gap: 12,
+          alignItems: "start",
+        }}
+      >
+        {currentTrack && (
+          <div style={{ borderRadius: 8, overflow: "hidden", background: "#000" }}>
             {state.isPlaying ? (
               <iframe
                 key={`${currentTrack.id}-${startSec}`}
@@ -264,88 +234,131 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
                 style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }}
               />
             ) : (
-              <div style={{ padding: "22px 16px", textAlign: "center", fontSize: 12, color: "#c9d1d9" }}>
-                Pausado em {Math.floor(state.position || 0)}s — clique em Reproduzir para sincronizar.
+              <div style={{ padding: "18px 12px", textAlign: "center", fontSize: 11, color: "#c9d1d9", aspectRatio: "16 / 9", display: "grid", placeItems: "center" }}>
+                Pausado em {Math.floor(state.position || 0)}s
               </div>
             )}
           </div>
+        )}
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button
-              type="button"
-              onClick={togglePlay}
+        <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+          <form onSubmit={handleAdd} style={{ display: "flex", gap: 6 }}>
+            <input
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="Cole um link do YouTube para adicionar à fila..."
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: "1px solid var(--border, rgba(255,255,255,0.16))",
-                background: "rgba(255,255,255,0.08)",
-                color: "#fff",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              {state.isPlaying ? <Pause size={13} /> : <Play size={13} />}
-              {state.isPlaying ? "Pausar" : "Reproduzir"}
-            </button>
-            <button
-              type="button"
-              onClick={playNext}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: "1px solid var(--border, rgba(255,255,255,0.16))",
-                background: "rgba(255,255,255,0.08)",
-                color: "#fff",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              <SkipForward size={13} /> Próxima
-            </button>
-          </div>
-        </div>
-      )}
-
-      {state.queue.length > 0 && (
-        <div style={{ display: "grid", gap: 4, maxHeight: 140, overflowY: "auto" }}>
-          {state.queue.map((item, idx) => (
-            <div
-              key={item.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-                padding: "5px 8px",
+                flex: 1,
+                minWidth: 0,
+                background: "rgba(0,0,0,0.28)",
+                border: "1px solid var(--border, rgba(255,255,255,0.14))",
                 borderRadius: 7,
-                background: idx === state.currentIndex ? "rgba(0,210,106,0.14)" : "rgba(255,255,255,0.04)",
+                padding: "6px 10px",
+                color: "#fff",
                 fontSize: 12,
+                outline: "none",
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "6px 10px",
+                borderRadius: 7,
+                border: "none",
+                background: "#00D26A",
+                color: "#06140c",
+                fontWeight: 800,
+                fontSize: 12,
+                cursor: "pointer",
+                flexShrink: 0,
               }}
             >
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {idx === state.currentIndex ? "▶ " : `${idx + 1}. `}
-                {item.title} <span style={{ color: "var(--text-muted, #9aa4b2)", fontSize: 11 }}>· {item.addedBy}</span>
-              </span>
+              <Plus size={13} /> Adicionar
+            </button>
+          </form>
+          {error && <div style={{ fontSize: 11, color: "#ff7b7b" }}>{error}</div>}
+
+          {currentTrack && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <button
                 type="button"
-                onClick={() => removeAt(idx)}
-                title="Remover da fila"
-                style={{ background: "transparent", border: "none", color: "#9aa4b2", cursor: "pointer" }}
+                onClick={togglePlay}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "5px 10px",
+                  borderRadius: 7,
+                  border: "1px solid var(--border, rgba(255,255,255,0.16))",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#fff",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
               >
-                <Trash2 size={13} />
+                {state.isPlaying ? <Pause size={12} /> : <Play size={12} />}
+                {state.isPlaying ? "Pausar" : "Reproduzir"}
+              </button>
+              <button
+                type="button"
+                onClick={playNext}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "5px 10px",
+                  borderRadius: 7,
+                  border: "1px solid var(--border, rgba(255,255,255,0.16))",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#fff",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <SkipForward size={12} /> Próxima
               </button>
             </div>
-          ))}
+          )}
+
+          {state.queue.length > 0 && (
+            <div style={{ display: "grid", gap: 4, maxHeight: 74, overflowY: "auto" }}>
+              {state.queue.map((item, idx) => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    padding: "4px 8px",
+                    borderRadius: 6,
+                    background: idx === state.currentIndex ? "rgba(0,210,106,0.14)" : "rgba(255,255,255,0.04)",
+                    fontSize: 11,
+                  }}
+                >
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {idx === state.currentIndex ? "▶ " : `${idx + 1}. `}
+                    {item.title} <span style={{ color: "var(--text-muted, #9aa4b2)" }}>· {item.addedBy}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeAt(idx)}
+                    title="Remover da fila"
+                    style={{ background: "transparent", border: "none", color: "#9aa4b2", cursor: "pointer" }}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
