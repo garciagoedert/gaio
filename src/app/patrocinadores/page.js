@@ -35,7 +35,8 @@ export default function PatrocinadoresPage() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100vh",
+        overflowY: "auto",
         background:
           "radial-gradient(circle at 82% 18%, rgba(88, 101, 242, 0.28) 0%, rgba(16, 22, 68, 0.92) 44%, #0b0f2a 100%)",
         color: "#f3f5f8",
@@ -67,9 +68,7 @@ export default function PatrocinadoresPage() {
             textDecoration: "none",
           }}
         >
-          <span style={{ display: "inline-flex", width: 32, height: 32 }}>
-            <HomeMascot />
-          </span>
+          <span className="landing-gaio-icon"><HomeMascot /></span>
           <span>Gaio</span>
         </Link>
 
@@ -92,6 +91,9 @@ export default function PatrocinadoresPage() {
           </Link>
           <Link href="/#comunidades" style={{ color: "inherit", textDecoration: "none" }}>
             Comunidades
+          </Link>
+          <Link href="/#amigos" style={{ color: "inherit", textDecoration: "none" }}>
+            Amigos &amp; DMs
           </Link>
           <Link href="/patrocinadores" style={{ color: "#00D26A", textDecoration: "none" }}>
             Patrocinadores
