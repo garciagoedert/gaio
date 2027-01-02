@@ -7,6 +7,163 @@ import "./games.css";
 import { trailers } from "./catalog";
 
 const shelves = ["Quero jogar", "Jogando", "Zerei", "Parei"];
+function GameLives({ gameTitle, friends = [], live = {}, message }) {
+  const [streams, setStreams] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [active, setActive] = useState(null);
+  const [gaioLives, setGaioLives] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
+    setLoading(true);
+    setActive(null);
+
+    const cleanTitle = (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim();
+    fetch(`/api/games/streams?game=${encodeURIComponent(cleanTitle)}`, {
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : { streams: [] }))
+      .then((data) => {
+        if (mounted) setStreams(Array.isArray(data.streams) ? data.streams : []);
+      })
+      .catch(() => {
+        if (mounted) setStreams([]);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+
+    // Public Gaio communities related to this game
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from("servers")
+          .select("id,name,description,is_public")
+          .eq("is_public", true)
+          .ilike("name", `%${cleanTitle.slice(0, 32)}%`)
+          .limit(6);
+        if (mounted && Array.isArray(data)) setGaioLives(data);
+      } catch {
+        if (mounted) setGaioLives([]);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      controller.abort();
+    };
+  }, [gameTitle]);
+
+  const friendsPlaying = friends.filter(
+    (f) =>
+      live[f.id]?.game?.toLowerCase() ===
+      (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim().toLowerCase(),
+  );
+
+  const parent =
+    typeof window !== "undefined" ? window.location.hostname : "gaio.app";
+
+  return (
+    <section className="gg-lives">
+      <h2>🔴 Lives agora</h2>
+
+      {(friendsPlaying.length > 0 || gaioLives.length > 0) && (
+        <div className="gg-lives-block">
+          <h3>No Gaio</h3>
+          <div className="gg-lives-grid">
+            {friendsPlaying.map((f) => (
+              <div key={"f-" + f.id} className="gg-live-card gg-live-gaio">
+                <div className="gg-live-meta">
+                  <strong>{f.name}</strong>
+                  <span>Jogando agora no Gaio</span>
+                </div>
+                {message && (
+                  <button className="gg-action" onClick={() => message(f)}>
+                    Conversar
+                  </button>
+                )}
+              </div>
+            ))}
+            {gaioLives.map((s) => (
+              <div key={"s-" + s.id} className="gg-live-card gg-live-gaio">
+                <div className="gg-live-meta">
+                  <strong>{s.name}</strong>
+                  <span>{s.description || "Comunidade pública no Gaio"}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="gg-lives-block">
+        <h3>Na Twitch</h3>
+        {active && (
+          <div className="gg-live-player">
+            <iframe
+              title={`Live de ${active.name}`}
+              src={`https://player.twitch.tv/?channel=${encodeURIComponent(active.login)}&parent=${encodeURIComponent(parent)}&autoplay=true`}
+              allowFullScreen
+            />
+            <div className="gg-live-player-bar">
+              <span>
+                <strong>{active.name}</strong> · {active.title}
+              </span>
+              <div>
+                <a
+                  href={`https://www.twitch.tv/${encodeURIComponent(active.login)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir na Twitch ↗
+                </a>
+                <button onClick={() => setActive(null)}>Fechar player</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <p className="gg-muted">Buscando lives da Twitch…</p>
+        ) : streams.length === 0 ? (
+          <p className="gg-muted">
+            Nenhuma live encontrada para este jogo agora.
+          </p>
+        ) : (
+          <div className="gg-lives-grid">
+            {streams.map((s) => (
+              <button
+                key={s.id}
+                className="gg-live-card"
+                onClick={() => setActive(s)}
+              >
+                {s.thumbnail && (
+                  <img
+                    src={s.thumbnail}
+                    alt={s.title}
+                    loading="lazy"
+                    className="gg-live-thumb"
+                  />
+                )}
+                <div className="gg-live-meta">
+                  <strong>
+                    {s.name}{" "}
+                    <span className="gg-live-badge">
+                      ● {s.viewers.toLocaleString("pt-BR")}
+                    </span>
+                  </strong>
+                  <span>{s.title}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function GameMedia({ data, name, open }) {
   const [play, setPlay] = useState(false);
   if (!data) return null;
@@ -499,6 +656,13 @@ export default function GameLibrary({
               data={{ shots: info?.shots || [], video, related }}
               name={name}
               open={open}
+            />
+            <GameLives
+              key={"lives" + name}
+              gameTitle={info?.title || name}
+              friends={friends}
+              live={live}
+              message={message}
             />
             <Reviews key={name} user={user} game={name} />
           </>
