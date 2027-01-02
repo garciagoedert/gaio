@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "html-to-text": "^9.0.5",
     "livekit-client": "^2.26.3",
     "livekit-server-sdk": "^2.21.0",
     "lucide-react": "^0.475.0",

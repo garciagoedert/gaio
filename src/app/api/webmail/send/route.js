@@ -1,7 +1,9 @@
+import { mailAccess } from "../access";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
   try {
+    if (!(await mailAccess(request))) return NextResponse.json({error:"Acesso restrito"},{status:403});
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       return NextResponse.json(

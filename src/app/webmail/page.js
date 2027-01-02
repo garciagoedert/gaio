@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Mail,
@@ -46,6 +46,7 @@ const DARK = {
 };
 
 const DEFAULT_MAILBOXES = [
+  "paulo@gaio.app",
   "contato@gaio.app",
   "suporte@gaio.app",
   "financeiro@gaio.app",
@@ -92,7 +93,7 @@ export default function WebmailPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("gaio_custom_mailboxes") || "null");
-      if (Array.isArray(saved) && saved.length > 0) setCustomMailboxes(saved);
+      if (Array.isArray(saved) && saved.length > 0) setCustomMailboxes([...new Set([...DEFAULT_MAILBOXES,...saved])]);
     } catch {
       // ignore
     }
@@ -115,11 +116,35 @@ export default function WebmailPage() {
     body: "",
   });
 
+  const sequence = useRef(0);
+  async function mailHeaders() {
+    const { data } = await supabase.auth.getSession();
+    return { Authorization: "Bearer "+data.session.access_token, "Content-Type":"application/json" };
+  }
+
   async function refresh(nextFolder = folder, nextMailbox = mailbox) {
+    const ticket = ++sequence.current;
     setLoading(true);
     setError("");
     try {
+      if (nextFolder === "inbox") {
+        try {
+          let cursor = "";
+          do {
+            const response = await fetch("/api/webmail/sync?after="+encodeURIComponent(cursor),
+              { method:"POST", headers:await mailHeaders() });
+            const result = await response.json();
+            if (!response.ok) throw Error(result.error);
+            if (!result.more || ticket !== sequence.current) break;
+            cursor = result.next;
+            await new Promise(resolve=>setTimeout(resolve,650));
+          } while (ticket === sequence.current);
+        } catch (err) {
+          if (ticket === sequence.current) setError(err.message || "Erro de sincronização");
+        }
+      }
       const res = await loadWebmailMessages(nextFolder, nextMailbox);
+      if (ticket !== sequence.current) return;
       setMessages(res.messages);
       setTableReady(res.tableReady);
       if (res.messages.length > 0 && !res.messages.some((m) => m.id === selectedId)) {
@@ -130,7 +155,7 @@ export default function WebmailPage() {
     } catch (err) {
       setError(err?.message || "Erro ao carregar mensagens.");
     } finally {
-      setLoading(false);
+      if (ticket === sequence.current) setLoading(false);
     }
   }
 
@@ -195,7 +220,7 @@ export default function WebmailPage() {
       if (targetFolder === "sent") {
         const sendRes = await fetch("/api/webmail/send", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: await mailHeaders(),
           body: JSON.stringify({
             from: draft.from_address,
             to: draft.to_address.trim(),
