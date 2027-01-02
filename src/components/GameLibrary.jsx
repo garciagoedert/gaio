@@ -11,7 +11,6 @@ const shelves = ["Quero jogar", "Jogando", "Zerei", "Parei"];
 function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
   const [streams, setStreams] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [active, setActive] = useState(null);
   const [gaioLives, setGaioLives] = useState([]);
   const [ytVideos, setYtVideos] = useState([]);
   const source = "game:" + gameTitle;
@@ -20,7 +19,6 @@ function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
     let mounted = true;
     const controller = new AbortController();
     setLoading(true);
-    setActive(null);
 
     const cleanTitle = (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim();
     fetch(`/api/games/streams?game=${encodeURIComponent(cleanTitle)}`, {
@@ -75,9 +73,6 @@ function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
       (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim().toLowerCase(),
   );
 
-  const parent =
-    typeof window !== "undefined" ? window.location.hostname : "gaio.app";
-
   return (
     <section className="gg-lives">
       <h2>🔴 Lives agora</h2>
@@ -113,30 +108,7 @@ function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
 
       <div className="gg-lives-block">
         <h3>Na Twitch</h3>
-        {active && (
-          <div className="gg-live-player">
-            <iframe
-              title={`Live de ${active.name}`}
-              src={`https://player.twitch.tv/?channel=${encodeURIComponent(active.login)}&parent=${encodeURIComponent(parent)}&autoplay=true`}
-              allowFullScreen
-            />
-            <div className="gg-live-player-bar">
-              <span>
-                <strong>{active.name}</strong> · {active.title}
-              </span>
-              <div>
-                <a
-                  href={`https://www.twitch.tv/${encodeURIComponent(active.login)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Abrir na Twitch ↗
-                </a>
-                <button onClick={() => setActive(null)}>Fechar player</button>
-              </div>
-            </div>
-          </div>
-        )}
+        <VideoSlot player={player} source={"twitch:" + source} />
 
         {loading ? (
           <p className="gg-muted">Buscando lives da Twitch…</p>
@@ -150,7 +122,7 @@ function GameLives({ player, gameTitle, friends = [], live = {}, message }) {
               <button
                 key={s.id}
                 className="gg-live-card"
-                onClick={() => setActive(s)}
+                onClick={() => player.playTwitch(s, source)}
               >
                 {s.thumbnail && (
                   <img

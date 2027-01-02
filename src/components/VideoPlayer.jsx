@@ -6,13 +6,25 @@ export function useVideoPlayer(userId) {
   const [selection, select] = useState(null);
   const [slot, setSlot] = useState(null);
   useLayoutEffect(() => { select(null); }, [userId]);
-  return { selection, slot, setSlot, select };
+  function playTwitch(stream, source) {
+    const channel = encodeURIComponent(stream.login);
+    select({
+      source: "twitch:" + source,
+      video: {
+        provider: "twitch",
+        title: [stream.name, stream.title].filter(Boolean).join(" · "),
+        url: "https://www.twitch.tv/" + channel,
+        embed: `https://player.twitch.tv/?channel=${channel}&parent=${encodeURIComponent(window.location.hostname)}&autoplay=true`,
+      },
+    });
+  }
+  return { selection, slot, setSlot, select, playTwitch };
 }
 
 export function VideoSlot({ player, source }) {
   if (player.selection?.source !== source) return null;
   return <div ref={player.setSlot} style={{ scrollMarginTop: 12 }}>
-    <div style={{ aspectRatio: "16 / 9" }} />
+    <div style={{ aspectRatio: "16 / 9", minHeight: player.selection.video.provider === "twitch" ? 300 : undefined }} />
     <div style={{ height: 40 }} />
   </div>;
 }
@@ -65,6 +77,7 @@ export default function VideoPlayer({ player, occupied }) {
   }, [slot, video]);
 
   if (!video) return null;
+  const twitch = video.provider === "twitch";
   const toggle = large ? "Reduzir vídeo" : "Ampliar vídeo";
   const button = { display: "grid", placeItems: "center", width: 36, height: 36, background: "transparent", color: "white", border: 0, cursor: "pointer" };
   return (
@@ -75,15 +88,15 @@ export default function VideoPlayer({ player, occupied }) {
       top: slot ? undefined : occupied && window.innerWidth < 760 ? 68 : "auto",
       right: slot || occupied ? "auto" : 16,
       bottom: slot || (occupied && window.innerWidth < 760) ? "auto" : 16,
-      width: slot ? undefined : `min(${large ? 720 : 360}px, calc(100vw - 32px), calc(160dvh - 120px))`,
+      width: slot ? undefined : `min(${large ? 720 : twitch ? 400 : 360}px, calc(100vw - 32px), calc(160dvh - 120px))`,
       clipPath: slot ? undefined : "none",
       boxShadow: slot ? "none" : "0 8px 32px #0009",
     }}>
-      <iframe title={video.title} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1`}
+      <iframe title={video.title} src={twitch ? video.embed : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1`}
         allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-        style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }} />
+        style={{ width: "100%", aspectRatio: "16 / 9", minHeight: twitch ? 300 : undefined, border: 0, display: "block" }} />
       <div style={{ height: 40, display: "flex", alignItems: "center", gap: 4, padding: "0 6px 0 12px" }}>
-        <a href={video.url} target="_blank" rel="noreferrer" title="Abrir no YouTube"
+        <a href={video.url} target="_blank" rel="noreferrer" title={twitch ? "Abrir na Twitch" : "Abrir no YouTube"}
           style={{ flex: 1, color: "white", fontSize: 12, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{video.title}</a>
         {!slot && <button style={button} aria-label={toggle} title={toggle} onClick={() => setLarge(!large)}>
           {large ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}

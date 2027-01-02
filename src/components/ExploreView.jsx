@@ -534,6 +534,7 @@ export default function ExploreView({
                     {(CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all).streamLabel}
                   </span>
                 </div>
+                <VideoSlot player={player} source={"twitch:" + source} />
                 <div
                   style={{
                     display: "grid",
@@ -544,7 +545,7 @@ export default function ExploreView({
                   {liveStreams.map((s) => (
                     <button
                       key={s.id}
-                      onClick={() => onOpenGame && onOpenGame(s.game)}
+                      onClick={() => player.playTwitch(s, source)}
                       style={{
                         textAlign: "left",
                         padding: 0,
