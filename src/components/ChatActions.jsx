@@ -278,7 +278,9 @@ export function ChatBar({ chat, messages, setDraft }) {
     return () => clearInterval(timer);
   }, [chat.state]);
   if (!chat.enabled) return null;
-  const { marks = [], activity = [], short = [] } = chat.state;
+  const marks = Array.isArray(chat.state.marks) ? chat.state.marks : [];
+  const activity = Array.isArray(chat.state.activity) ? chat.state.activity : [];
+  const short = Array.isArray(chat.state.short) ? chat.state.short : [];
   const pinned = marks
     .filter((m) => m.kind === "pin" || m.kind === "save")
     .map((m) => ({ ...m, msg: messages.find((x) => x.id === m.id) }))
