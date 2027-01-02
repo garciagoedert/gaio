@@ -151,6 +151,8 @@ export default function ExploreView({
   const [section, setSection] = useState(initialSection);
   const [liveStreams, setLiveStreams] = useState([]);
   const [trendingGames, setTrendingGames] = useState([]);
+  const [newsItems, setNewsItems] = useState([]);
+  const [newsLoading, setNewsLoading] = useState(false);
 
   useEffect(() => {
     setSection(initialSection);
@@ -193,6 +195,26 @@ export default function ExploreView({
       const merged = groups.flat().sort((a, b) => (b.viewers || 0) - (a.viewers || 0));
       setLiveStreams(merged);
     });
+    return () => {
+      alive = false;
+    };
+  }, [category]);
+
+  useEffect(() => {
+    if (category !== "noticias") return;
+    let alive = true;
+    setNewsLoading(true);
+    fetch("/api/news?limit=12")
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => {
+        if (alive) setNewsItems(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (alive) setNewsItems([]);
+      })
+      .finally(() => {
+        if (alive) setNewsLoading(false);
+      });
     return () => {
       alive = false;
     };
@@ -533,44 +555,87 @@ export default function ExploreView({
             )}
 
             {category === "noticias" && (
-              <section
-                style={{
-                  padding: "18px 20px",
-                  borderRadius: 14,
-                  background: "var(--bg-elevated)",
-                  border: "1px solid var(--border)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <div style={{ display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: "#00D26A", letterSpacing: "0.05em" }}>
-                    PARCEIRO GAIO · FASE 2
-                  </span>
-                  <strong style={{ fontSize: 16 }}>Trilha News</strong>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                    Espaço pronto para puxar manchetes e atualizações em tempo real do trilhanews.com.
-                  </span>
+              <section style={{ display: "grid", gap: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>
+                      📰 Últimas do Trilha News
+                    </h3>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: "#00D26A", letterSpacing: "0.05em" }}>
+                      PARCEIRO
+                    </span>
+                  </div>
+                  <a
+                    href="https://trilhanews.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontSize: 12, color: "#7aa7ff", textDecoration: "none" }}
+                  >
+                    trilhanews.com ↗
+                  </a>
                 </div>
-                <a
-                  href="https://trilhanews.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: "8px 14px",
-                    borderRadius: 10,
-                    border: "1px solid var(--border)",
-                    color: "#fff",
-                    textDecoration: "none",
-                  }}
-                >
-                  Visitar trilhanews.com ↗
-                </a>
+                {newsLoading ? (
+                  <p style={{ fontSize: 13, opacity: 0.7 }}>Carregando notícias do Trilha News…</p>
+                ) : newsItems.length === 0 ? (
+                  <p style={{ fontSize: 13, opacity: 0.7 }}>Nenhuma notícia disponível no momento.</p>
+                ) : (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+                      gap: 14,
+                    }}
+                  >
+                    {newsItems.map((n) => (
+                      <a
+                        key={n.id}
+                        href={n.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          textDecoration: "none",
+                          color: "inherit",
+                          borderRadius: 12,
+                          overflow: "hidden",
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border)",
+                          display: "grid",
+                        }}
+                      >
+                        {n.image && (
+                          <img
+                            src={n.image}
+                            alt={n.title}
+                            loading="lazy"
+                            style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", display: "block" }}
+                          />
+                        )}
+                        <div style={{ padding: "12px 14px", display: "grid", gap: 6 }}>
+                          {n.category && (
+                            <span style={{ fontSize: 11, fontWeight: 800, color: "#00D26A", textTransform: "uppercase" }}>
+                              {n.category}
+                            </span>
+                          )}
+                          <strong style={{ fontSize: 14, lineHeight: 1.3 }}>{n.title}</strong>
+                          {n.summary && (
+                            <span
+                              style={{
+                                fontSize: 12,
+                                color: "var(--text-muted)",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                              }}
+                            >
+                              {n.summary}
+                            </span>
+                          )}
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
 
