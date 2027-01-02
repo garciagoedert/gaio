@@ -28,6 +28,7 @@ import {
 export default function FriendsView({
   user,
   section = "all", // "all" | "pending" | "add" | "dm"
+  presence = {},
   selectedFriend,
   onSelectFriend,
   onFriendsDataChange,
@@ -514,7 +515,7 @@ export default function FriendsView({
                       ) : (
                         f.avatarText
                       )}
-                      <span className={`status-dot ${f.status}`} />
+                      <span className={`status-dot ${presence[f.id]?.status || "offline"}`} />
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 14 }}>{f.name}</div>

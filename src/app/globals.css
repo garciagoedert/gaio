@@ -1616,3 +1616,29 @@ button {
   .gaio-shell:not(.no-members) .call-dock header div { cursor:default; touch-action:auto; }
   .gaio-shell:not(.no-members) .call-dock header div svg { display:none; }
 }
+
+.social-panel { gap:12px; padding:2px; font-size:13px; overflow-wrap:anywhere; }
+.social-panel > * { flex-shrink:0; }
+.social-panel h2, .social-panel h3 { margin:0; font-size:14px; }
+.social-panel h3, .social-panel label { font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--text-muted); text-transform:uppercase; }
+.social-panel h3 { margin:6px 4px; }
+.social-panel select { margin-top:6px; width:100%; background:var(--bg-input); color:var(--text); border:1px solid var(--border); padding:9px; border-radius:9px; font-family:inherit; font-size:13px; font-weight:500; }
+.social-panel small { color:var(--text-soft); font-size:12px; }
+.social-panel .member-item, .social-event { width:100%; text-align:left; color:var(--text); padding:8px 5px; }
+.social-panel .avatar { background:var(--br-blue); color:white; }
+.social-panel img { height:100%; width:100%; object-fit:cover; border-radius:50%; position:absolute; }
+.social-name, .social-event { min-width:0; display:grid; gap:3px; }
+.social-name b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.social-event:hover { background:var(--bg-hover); border-radius:8px; }
+.social-card { position:relative; display:flex; flex-direction:column; gap:9px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--bg-elevated); }
+.social-card .avatar { width:56px; height:56px; font-size:20px; }
+.social-card .icon-btn { position:absolute; right:6px; top:6px; }
+.social-card .pill-btn { justify-content:center; font-size:12px; }
+.social-card button:disabled { opacity:.55; cursor:default; }
+.social-card p { margin:0; white-space:pre-wrap; }
+.status-dot.gaming { background:#9966ff; }
+.social-close { display:none; }
+@media(max-width:960px) {
+  .drawer-open .social-panel { display:flex; position:fixed; inset:55px 0 0 auto; width:min(290px,90vw); padding:14px; z-index:35; background:var(--bg-sidebar); box-shadow:0 8px 24px #0005; }
+  .social-close { display:block; padding:8px; color:var(--text); background:var(--bg-hover); border-radius:8px; }
+}

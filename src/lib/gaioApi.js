@@ -525,7 +525,7 @@ export async function loadFriendships(userId) {
   const { data, error } = await supabase
     .from("friendships")
     .select(
-      "id, requester_id, addressee_id, status, created_at, requester:requester_id(id, username, display_name, avatar_url, status, custom_status), addressee:addressee_id(id, username, display_name, avatar_url, status, custom_status)"
+      "id, requester_id, addressee_id, status, created_at, requester:requester_id(id, username, display_name, avatar_url, status, custom_status, bio), addressee:addressee_id(id, username, display_name, avatar_url, status, custom_status, bio)"
     )
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
     .order("created_at", { ascending: false });
@@ -543,6 +543,7 @@ export async function loadFriendships(userId) {
     const other = isRequester ? row.addressee : row.requester;
     if (!other) continue;
     const mapped = {
+      bio: other.bio || "",
       friendshipId: row.id,
       id: other.id,
       name: other.display_name || other.username || "Usuário",

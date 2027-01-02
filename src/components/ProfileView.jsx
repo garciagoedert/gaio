@@ -161,6 +161,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
   const [form, setForm] = useState({
     display_name: user?.name || "",
     username: (user?.tag || "").replace(/^@/, ""),
+    bio: "",
     status: user?.customStatus || "",
   });
   const [xpBalance, setXpBalance] = useState(0);
@@ -185,7 +186,7 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
         const [{ data: prof }, refInfo, xpList, refList, items, redList] = await Promise.all([
           supabase
             .from("profiles")
-            .select("display_name, username, status, plan, is_platform_admin")
+            .select("display_name, username, bio, custom_status, plan, is_platform_admin")
             .eq("id", user.id)
             .single(),
           ensureReferralCode(user.id, (user.tag || "gaio").replace(/^@/, "")),
@@ -199,7 +200,8 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
           setForm({
             display_name: prof.display_name || user.name || "",
             username: prof.username || "",
-            status: prof.status || "",
+            bio: prof.bio || "",
+            status: prof.custom_status || "",
           });
           setIsAdmin(Boolean(prof.is_platform_admin));
           setPlan(prof.plan || "free");
@@ -253,7 +255,8 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
         .update({
           display_name: form.display_name.trim(),
           username: form.username.trim().toLowerCase(),
-          status: form.status.trim(),
+          custom_status: form.status.trim(),
+          bio: form.bio.trim(),
         })
         .eq("id", user.id);
       if (uErr) throw uErr;
@@ -612,6 +615,11 @@ export default function ProfileView({ user, section = "xp", onOpenOldModal }) {
               <input value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} style={{ background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }} />
             </label>
             <label style={{ display: "grid", gap: 6, fontSize: 12, color: "var(--text-soft)" }}>
+              Bio pública
+              <textarea maxLength={180} value={form.bio} onChange={e=>setForm(f=>({...f,bio:e.target.value}))}
+                style={{background:"var(--bg-input)",color:"var(--text)",padding:10,borderRadius:10}}/>
+            </label>
+            <label style={{display:"grid",gap:6,fontSize:12}}>
               Status personalizado
               <input value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))} placeholder="ex.: Online no Gaio" style={{ background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }} />
             </label>

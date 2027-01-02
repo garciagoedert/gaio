@@ -50,6 +50,8 @@ import useCall from "./useCall";
 import { HomeMascot, BrazilMascot } from "./Mascots";
 import useDesktop from "./useDesktop";
 import ExploreView from "./ExploreView";
+import SocialPanel from "./SocialPanel";
+import useSocial from "./useSocial";
 import CallDock from "./CallDock";
 import FriendsView from "./FriendsView";
 import ProfileView from "./ProfileView";
@@ -222,7 +224,11 @@ export default function GaioApp() {
   }
 
   async function handleLogout() {
+    const offline = social.exit();
     leaveVoice();
+    await Promise.race([offline, new Promise(resolve => setTimeout(resolve, 1500))]);
+    setSelectedFriend(null);
+    setFriendsSection("all");
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut().catch(() => {});
     }
@@ -233,6 +239,18 @@ export default function GaioApp() {
     () => servers.find((s) => s.id === activeServerId) || servers[0],
     [servers, activeServerId]
   );
+
+  const social = useSocial(currentUser?.id,
+    activeView === "server" && activeServer?.source === "supabase" ? activeServer : null,
+    !!connectedVoiceId, setFriendsList, setPendingFriendsCount);
+  const [drawer, setDrawer] = useState(false);
+  const direct = activeView === "friends" && friendsSection === "dm" ? selectedFriend : null;
+  function messageFriend(friend) {
+    setSelectedFriend(friend);
+    setFriendsSection("dm");
+    setActiveView("friends");
+    setDrawer(false);
+  }
 
   const activeChannel = useMemo(
     () =>
@@ -961,7 +979,7 @@ export default function GaioApp() {
               ) : (
                 currentUser.avatarText
               )}
-              <span className={`status-dot ${currentUser.status}`} />
+              <span className={`status-dot ${social.live[currentUser.id]?.status || "offline"}`} />
             </div>
             <div>
               <div className="user-name">{currentUser.name}</div>
@@ -1104,7 +1122,12 @@ export default function GaioApp() {
             <button
               className={`icon-btn ${showMembers ? "active" : ""}`}
               title="Mostrar/ocultar membros"
-              onClick={() => setShowMembers((v) => !v)}
+              onClick={() => {
+                if (window.matchMedia("(max-width:960px)").matches) {
+                  setShowMembers(true);
+                  setDrawer(v=>!v);
+                } else setShowMembers(v=>!v);
+              }}
             >
               <Users size={17} />
             </button>
@@ -1115,6 +1138,7 @@ export default function GaioApp() {
           <FriendsView
             user={currentUser}
             section={friendsSection}
+            presence={social.live}
             selectedFriend={selectedFriend}
             onSelectFriend={(f) => {
               setSelectedFriend(f);
@@ -1486,46 +1510,17 @@ export default function GaioApp() {
 
       {/* Sidebar de Membros */}
       {(showMembers || showDock) && (
-        <aside className="members-sidebar" aria-label="Chamada e membros">
+        <aside className={drawer ? "members-sidebar drawer-open" : "members-sidebar"} aria-label="Chamada e membros">
           {showDock && (
             <CallDock key={connectedVoiceId} channel={connectedVoiceChannel} people={people}
               self={currentUser.id} startedAt={startedAt} Stream={VideoStream}
               muted={muted} videoOn={videoOn} toggleMute={toggleMute} toggleCamera={toggleCamera}
               leave={leaveVoice} expand={returnToCall} notice={callNotice} error={mediaError} />
           )}
-          {showMembers && <div className="members-scroll">
-          <div className="cat-label">
-            <span>ONLINE — {members.length}</span>
-          </div>
-          {members.map((m) => {
-            const memberIsOwner =
-              activeServer.ownerId ? activeServer.ownerId === m.id : m.id === currentUser.id;
-            return (
-              <div key={m.id} className="member-item">
-                <div className="avatar" style={{ background: m.avatarBg, overflow: "hidden" }}>
-                  {m.avatarUrl ? (
-                    <img
-                      src={m.avatarUrl}
-                      alt={m.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  ) : (
-                    m.avatarText
-                  )}
-                  <span className={`status-dot ${m.status}`} />
-                </div>
-                <div>
-                  <div className="user-name" style={{ color: memberIsOwner ? "#FFD60A" : m.roleColor }}>
-                    {m.name} {m.id === currentUser.id ? "• você" : ""}
-                  </div>
-                  <div className="member-role" style={memberIsOwner ? { color: "#FFD60A", fontWeight: 700 } : undefined}>
-                    {memberIsOwner ? "👑 Dono" : m.role}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          </div>}
+          {showMembers && <SocialPanel key={[currentUser.id,activeView,activeServer.id,direct?.id].join(":")}
+            social={social} user={currentUser} server={activeServer} servers={servers}
+            view={activeView} friends={friendsList} dm={direct} message={messageFriend}
+            hide={()=>setDrawer(false)} />}
         </aside>
       )}
 
