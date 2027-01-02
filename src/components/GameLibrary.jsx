@@ -4,9 +4,69 @@ import { Heart, ArrowLeft, Star } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { games, findGame } from "./games";
 import "./games.css";
+import { trailers } from "./catalog";
 
 const shelves = ["Quero jogar", "Jogando", "Zerei", "Parei"];
-function Cover({ game: g }) {
+function GameMedia({ data, name, open }) {
+  const [play, setPlay] = useState(false);
+  if (!data) return null;
+  return (
+    <section className="gg-media">
+      {data.video &&
+        (play ? (
+          <iframe
+            title={"Trailer de " + name}
+            src={"https://www.youtube-nocookie.com/embed/" + data.video}
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        ) : (
+          <button className="gg-action" onClick={() => setPlay(true)}>
+            ▶ Ver trailer
+          </button>
+        ))}
+      {data.video && play && (
+        <a
+          href={"https://www.youtube.com/watch?v=" + data.video}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Abrir no YouTube ↗
+        </a>
+      )}
+      <div>
+        {data.shots.map((url, i) => (
+          <a key={url} href={url} target="_blank" rel="noreferrer">
+            <img
+              src={url}
+              loading="lazy"
+              alt={name + " · captura " + (i + 1)}
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          </a>
+        ))}
+      </div>
+      {data.related.length > 0 && (
+        <>
+          <h2>Jogos semelhantes</h2>
+          {data.related.map((title) => (
+            <button key={title} onClick={() => open(title)}>
+              {title}
+            </button>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+function Cover({ game: g, src }) {
+  const [failed, fail] = useState(null);
+  if (src && src !== failed)
+    return (
+      <div className="gg-cover">
+        <img alt={g.name} src={src} loading="lazy" onError={() => fail(src)} />
+      </div>
+    );
   return (
     <div
       className="gg-cover"
@@ -37,7 +97,7 @@ function Cover({ game: g }) {
           ))}
         </g>
       </svg>
-      <strong>{g.name}</strong>
+      <strong>{g.name.replace(/ · #\d+$/, "")}</strong>
     </div>
   );
 }
@@ -174,9 +234,107 @@ export default function GameLibrary({
     [tab, select] = useState("Todos"),
     [collection, update] = useState({}),
     [status, set] = useState("loading");
-  const game = findGame(name);
+  const [media, updateMedia] = useState({});
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/games/media", { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        if (data && !controller.signal.aborted) updateMedia(data);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  const [limit, more] = useState(24);
+  const [remote, show] = useState([]);
+  const [page, setPage] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [end, finish] = useState(false);
+  const enabled = Object.keys(media).length > 0;
+  useEffect(() => {
+    more(24);
+    show([]);
+    setPage(0);
+    finish(false);
+  }, [q, tab, genre]);
+  useEffect(() => {
+    if (!enabled || tab !== "Todos" || (!page && q.trim().length < 2)) {
+      setBusy(false);
+      return;
+    }
+    const controller = new AbortController();
+    setBusy(true);
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          "/api/games/media?" + new URLSearchParams({ q: q.trim(), page }),
+          { signal: controller.signal },
+        );
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        updateMedia((old) => ({ ...old, ...data }));
+        show((old) => [...new Set([...old, ...Object.keys(data)])]);
+        finish(Object.keys(data).length < 24 || page >= 100);
+      } catch {
+        if (!controller.signal.aborted) finish(true);
+      } finally {
+        if (!controller.signal.aborted) setBusy(false);
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [enabled, q, page, tab, genre]);
+  const catalog = [
+    ...games,
+    ...[...new Set([...remote, ...Object.keys(collection), name])]
+      .filter((k) => k && !findGame(k) && / · #\d+$/.test(k))
+      .map((k, i) => ({
+        name: k,
+        genre: media[k]?.genres?.[0] || "Outros",
+        description: media[k]?.summary || "",
+        color: "#3164ce",
+        index: i,
+      })),
+  ];
+  const info = media[name];
+  useEffect(() => {
+    const id = name?.match(/ · #(\d+)$/)?.[1];
+    if (!enabled || !id || info) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/games/media?id=" + id, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        const key = Object.keys(data).find((k) => k.endsWith(" · #" + id));
+        if (key && !controller.signal.aborted)
+          updateMedia((old) => ({ ...old, [name]: data[key] }));
+      } catch {
+        /* Keep saved titles available offline. */
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [enabled, name, info]);
+  const game = catalog.find((g) => g.name === name);
+  const related = info?.related?.length
+    ? info.related
+    : games
+        .filter((g) => g.genre === game?.genre && g.name !== name)
+        .slice(0, 4)
+        .map((g) => g.name);
+  const video = trailers[name] || info?.video;
   const playing = (g) =>
-    friends.filter((f) => findGame(live[f.id]?.game) === g);
+    friends.filter(
+      (f) =>
+        live[f.id]?.game?.toLowerCase() ===
+        (media[g.name]?.title || g.name).toLowerCase(),
+    );
   useEffect(() => {
     let active = true;
     async function load() {
@@ -218,11 +376,12 @@ export default function GameLibrary({
       set("error");
     }
   }
-  const visible = games.filter((g) => {
+  const visible = catalog.filter((g) => {
     const saved = collection[g.name];
     return (
       (!genre || genre === g.genre) &&
-      g.name.toLowerCase().includes(q.trim().toLowerCase()) &&
+      (remote.includes(g.name) ||
+        g.name.toLowerCase().includes(q.trim().toLowerCase())) &&
       (tab === "Todos" ||
         (tab === "Amigos jogando"
           ? playing(g).length
@@ -236,6 +395,16 @@ export default function GameLibrary({
   return (
     <div className="gg" key={name || "list"}>
       <div>
+        {Object.keys(media).length > 0 && (
+          <a
+            className="gg-credit"
+            href={info?.url || "https://www.igdb.com/"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Dados e imagens via IGDB.com ↗
+          </a>
+        )}
         {status === "failed" && (
           <p role="alert">
             Coleção indisponível. Você ainda pode explorar os jogos.
@@ -249,12 +418,52 @@ export default function GameLibrary({
             <button onClick={() => open(null)}>
               <ArrowLeft size={16} /> Biblioteca de jogos
             </button>
+            {info?.banner && (
+              <img
+                className="gg-banner"
+                src={info.banner}
+                alt=""
+                onError={(e) => (e.currentTarget.hidden = true)}
+              />
+            )}
             <section className="gg-detail">
-              <Cover game={game} />
+              <Cover game={game} src={info?.cover} />
               <div>
                 <small>{game.genre}</small>
-                <h1>{name}</h1>
+                <h1>{info?.title || name}</h1>
+                {info && (
+                  <p>
+                    {[info.studio, info.year, ...info.genres]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    <br />
+                    {info.platforms.join(" · ")}
+                  </p>
+                )}
                 <p>{game.description}</p>
+                {info?.modes?.length > 0 && (
+                  <p>Modos de jogo · {info.modes.join(" · ")}</p>
+                )}
+                {info?.summary && info.summary !== game.description && (
+                  <details>
+                    <summary>Sinopse do IGDB</summary>
+                    <p>{info.summary}</p>
+                  </details>
+                )}
+                {!video && (
+                  <a
+                    href={
+                      "https://www.youtube.com/results?search_query=" +
+                      encodeURIComponent(
+                        (info?.title || name) + " official game trailer",
+                      )
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Buscar trailer no YouTube ↗
+                  </a>
+                )}
                 <fieldset disabled={!!status && status !== "error"}>
                   <legend>Minha coleção · privada</legend>
                   <select
@@ -285,6 +494,12 @@ export default function GameLibrary({
                 ))}
               </div>
             </section>
+            <GameMedia
+              key={"media" + name}
+              data={{ shots: info?.shots || [], video, related }}
+              name={name}
+              open={open}
+            />
             <Reviews key={name} user={user} game={name} />
           </>
         ) : (
@@ -305,7 +520,7 @@ export default function GameLibrary({
                 onChange={(e) => filter(e.target.value)}
               >
                 <option value="">Todos os gêneros</option>
-                {[...new Set(games.map((g) => g.genre))].sort().map((s) => (
+                {[...new Set(catalog.map((g) => g.genre))].sort().map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
@@ -326,9 +541,9 @@ export default function GameLibrary({
               </button>
             ))}
             <div className="gg-grid">
-              {visible.map((g) => (
+              {visible.slice(0, limit).map((g) => (
                 <button key={g.name} onClick={() => open(g.name)}>
-                  <Cover game={g} />
+                  <Cover game={g} src={media[g.name]?.cover} />
                   <span>
                     {collection[g.name]?.favorite ? "♥ " : ""}
                     {collection[g.name]?.shelf || g.genre}
@@ -337,7 +552,25 @@ export default function GameLibrary({
                 </button>
               ))}
             </div>
-            {!visible.length && (
+            {busy && <p>Consultando IGDB…</p>}
+            {limit < visible.length ? (
+              <button onClick={() => more(limit + 24)}>Ver mais jogos</button>
+            ) : enabled &&
+              !end &&
+              !busy &&
+              tab === "Todos" &&
+              !genre &&
+              q.trim().length !== 1 ? (
+              <button
+                onClick={() => {
+                  setPage(page + 1);
+                  more(limit + 24);
+                }}
+              >
+                Explorar mais no IGDB
+              </button>
+            ) : null}
+            {!busy && !visible.length && (
               <p>
                 {status === "loading"
                   ? "Carregando…"

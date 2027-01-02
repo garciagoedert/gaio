@@ -1,3 +1,4 @@
+import { extra } from "./catalog";
 export const games = [
   [
     "Roblox",
@@ -77,6 +78,7 @@ export const games = [
     "Monte um esquadrão de lendas e combine habilidades para sobreviver.",
     "#eb364a",
   ],
+  ...extra,
 ].map(([name, genre, description, color], index) => ({
   name,
   genre,
