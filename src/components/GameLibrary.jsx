@@ -12,12 +12,15 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
   const [gaioLives, setGaioLives] = useState([]);
+  const [ytVideos, setYtVideos] = useState([]);
+  const [activeYt, setActiveYt] = useState(null);
 
   useEffect(() => {
     let mounted = true;
     const controller = new AbortController();
     setLoading(true);
     setActive(null);
+    setActiveYt(null);
 
     const cleanTitle = (gameTitle || "").replace(/\s*·\s*#\d+$/, "").trim();
     fetch(`/api/games/streams?game=${encodeURIComponent(cleanTitle)}`, {
@@ -32,6 +35,17 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
       })
       .finally(() => {
         if (mounted) setLoading(false);
+      });
+
+    fetch(`/api/youtube?q=${encodeURIComponent(cleanTitle + " gameplay")}&limit=6`, {
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => {
+        if (mounted) setYtVideos(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (mounted) setYtVideos([]);
       });
 
     // Public Gaio communities related to this game
@@ -160,11 +174,58 @@ function GameLives({ gameTitle, friends = [], live = {}, message }) {
           </div>
         )}
       </div>
+
+      {ytVideos.length > 0 && (
+        <div className="gg-lives-block">
+          <h3>No YouTube</h3>
+          {activeYt && (
+            <div className="gg-live-player">
+              <iframe
+                title={activeYt.title}
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYt.id)}?autoplay=1`}
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+              <div className="gg-live-player-bar">
+                <span><strong>{activeYt.title}</strong></span>
+                <div>
+                  <a href={activeYt.url} target="_blank" rel="noreferrer">
+                    Abrir no YouTube ↗
+                  </a>
+                  <button onClick={() => setActiveYt(null)}>Fechar player</button>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="gg-lives-grid">
+            {ytVideos.map((v) => (
+              <button
+                key={v.id}
+                className="gg-live-card"
+                onClick={() => setActiveYt(v)}
+              >
+                {v.thumbnail && (
+                  <img
+                    src={v.thumbnail}
+                    alt={v.title}
+                    loading="lazy"
+                    className="gg-live-thumb"
+                  />
+                )}
+                <div className="gg-live-meta">
+                  <strong>{v.title}</strong>
+                  <span>{v.isLive ? "🔴 AO VIVO · " : ""}{v.channel}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
-function GameMedia({ data, name, open }) {
+function GameMedia({ data, name, open, media = {}, catalog = [] }) {
   const [play, setPlay] = useState(false);
   if (!data) return null;
   return (
@@ -206,11 +267,22 @@ function GameMedia({ data, name, open }) {
       {data.related.length > 0 && (
         <>
           <h2>Jogos semelhantes</h2>
-          {data.related.map((title) => (
-            <button key={title} onClick={() => open(title)}>
-              {title}
-            </button>
-          ))}
+          <div className="gg-grid">
+            {data.related.map((title) => {
+              const g = catalog.find((item) => item.name === title) || {
+                name: title,
+                genre: "",
+                color: "#3164ce",
+                index: title.length,
+              };
+              return (
+                <button key={title} onClick={() => open(title)}>
+                  <Cover game={g} src={media[title]?.cover} />
+                  <span>{title.replace(/ · #\d+$/, "")}</span>
+                </button>
+              );
+            })}
+          </div>
         </>
       )}
     </section>
@@ -656,6 +728,8 @@ export default function GameLibrary({
               data={{ shots: info?.shots || [], video, related }}
               name={name}
               open={open}
+              media={media}
+              catalog={catalog}
             />
             <GameLives
               key={"lives" + name}
