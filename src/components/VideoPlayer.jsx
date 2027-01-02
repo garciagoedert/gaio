@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { Bookmark, Maximize2, Minimize2, X } from "lucide-react";
 
 export function useVideoPlayer(userId) {
   const [selection, select] = useState(null);
@@ -11,7 +11,7 @@ export function useVideoPlayer(userId) {
     select({
       source: "twitch:" + source,
       video: {
-        provider: "twitch",
+        provider: "twitch", login: stream.login,
         title: [stream.name, stream.title].filter(Boolean).join(" · "),
         url: "https://www.twitch.tv/" + channel,
         embed: `https://player.twitch.tv/?channel=${channel}&parent=${encodeURIComponent(window.location.hostname)}&autoplay=true`,
@@ -29,7 +29,7 @@ export function VideoSlot({ player, source }) {
   </div>;
 }
 
-export default function VideoPlayer({ player, occupied }) {
+export default function VideoPlayer({ player, occupied, hub }) {
   const { selection, slot, select } = player;
   const box = useRef(null);
   const [large, setLarge] = useState(false);
@@ -78,6 +78,9 @@ export default function VideoPlayer({ player, occupied }) {
 
   if (!video) return null;
   const twitch = video.provider === "twitch";
+  const following = hub?.data.following || [];
+  const follows = following.includes(video.login);
+  const saved = hub?.saved.some(item => item.url === video.url);
   const toggle = large ? "Reduzir vídeo" : "Ampliar vídeo";
   const button = { display: "grid", placeItems: "center", width: 36, height: 36, background: "transparent", color: "white", border: 0, cursor: "pointer" };
   return (
@@ -92,12 +95,14 @@ export default function VideoPlayer({ player, occupied }) {
       clipPath: slot ? undefined : "none",
       boxShadow: slot ? "none" : "0 8px 32px #0009",
     }}>
-      <iframe title={video.title} src={twitch ? video.embed : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1`}
+      <iframe title={video.title} src={twitch ? video.embed : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&start=${Number(video.start)||0}`}
         allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
         style={{ width: "100%", aspectRatio: "16 / 9", minHeight: twitch ? 300 : undefined, border: 0, display: "block" }} />
       <div style={{ height: 40, display: "flex", alignItems: "center", gap: 4, padding: "0 6px 0 12px" }}>
         <a href={video.url} target="_blank" rel="noreferrer" title={twitch ? "Abrir na Twitch" : "Abrir no YouTube"}
           style={{ flex: 1, color: "white", fontSize: 12, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{video.title}</a>
+        {hub && twitch && <button style={{...button,width:"auto",fontSize:12}} aria-pressed={follows} title="Seguir no Gaio" onClick={()=>hub.update({following:follows?following.filter(x=>x!==video.login):[video.login,...following]})}>{follows?"Seguindo":"+ Seguir"}</button>}
+        {hub && <button style={button} aria-pressed={saved} title={saved ? "Remover dos salvos" : "Salvar no Gaio Social"} onClick={() => hub.bookmark(video)}><Bookmark size={16} fill={saved ? "currentColor" : "none"}/></button>}
         {!slot && <button style={button} aria-label={toggle} title={toggle} onClick={() => setLarge(!large)}>
           {large ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}
         </button>}

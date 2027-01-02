@@ -69,3 +69,13 @@ test("restore saved game via numeric id only", async () => {
   assert.deepEqual(await catalog(env, "", 0, "4;"), {});
   assert.equal((await catalog(env, "", 0, "4"))["Teste · #4"].title, "Teste");
 });
+
+test("upcoming releases request future dates and preserve milliseconds", async () => {
+  const catalog = createCatalog(async (url, options) => {
+    if (url.includes("twitch.tv")) return Response.json({ access_token: "fake", expires_in: 3600 });
+    assert.match(options.body, /where first_release_date >= \d+ & cover != null; sort first_release_date asc; limit 24/);
+    return Response.json([{...game,first_release_date:1900000000}]);
+  }, {});
+  const rows = await catalog(env, "", 0, "", true);
+  assert.equal(Object.values(rows)[0].release,1900000000000);
+});

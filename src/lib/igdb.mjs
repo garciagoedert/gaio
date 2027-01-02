@@ -48,6 +48,7 @@ export function normalize(rows, local = titles) {
         image(row.artworks?.[0]?.image_id, "720p") || shots.shift() || null,
       shots,
       video: video?.video_id || null,
+      release: row.first_release_date ? row.first_release_date * 1000 : null,
       year: row.first_release_date
         ? new Date(row.first_release_date * 1000).getUTCFullYear()
         : null,
@@ -109,7 +110,7 @@ export function createCatalog(request = fetch, local = titles) {
     }
     throw Error("Unauthorized");
   }
-  return async function catalog(env, term = "", page = 0, lookup = "") {
+  return async function catalog(env, term = "", page = 0, lookup = "", upcoming = false) {
     if (
       env.IGDB_ENABLED !== "true" ||
       !env.TWITCH_CLIENT_ID ||
@@ -130,7 +131,10 @@ export function createCatalog(request = fetch, local = titles) {
     )
       return {};
     if (lookup && !/^[1-9]\d{0,9}$/.test(lookup)) return {};
-    const query = lookup
+    const tomorrow = (Math.floor(Date.now() / 86400000) + 1) * 86400;
+    const query = upcoming
+      ? "where first_release_date >= " + tomorrow + " & cover != null; sort first_release_date asc; limit 24"
+      : lookup
       ? "where id = " + lookup + "; limit 1"
       : safe
         ? "search " + JSON.stringify(safe) + "; limit 24; offset " + page * 24

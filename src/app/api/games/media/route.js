@@ -9,6 +9,7 @@ export async function GET(request) {
     params.get("q") || "",
     Number(params.get("page") || 0),
     params.get("id") || "",
+    params.get("upcoming") === "1",
   );
   return Response.json(media, {
     headers: {

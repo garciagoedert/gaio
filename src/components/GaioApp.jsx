@@ -53,6 +53,9 @@ import VideoPlayer, { useVideoPlayer } from "./VideoPlayer";
 import GameLibrary from "./GameLibrary";
 import ExploreView from "./ExploreView";
 import SocialPanel from "./SocialPanel";
+import ChannelTools from "./ChannelTools";
+import SocialHub from "./SocialHub";
+import useHub from "./useHub";
 import useSocial from "./useSocial";
 import CallDock from "./CallDock";
 import FriendsView from "./FriendsView";
@@ -249,6 +252,7 @@ export default function GaioApp() {
   const social = useSocial(currentUser?.id,
     activeView === "server" && activeServer?.source === "supabase" ? activeServer : null,
     !!connectedVoiceId, setFriendsList, setPendingFriendsCount);
+  const hub = useHub(currentUser?.id, social, player.selection, connectedVoiceId);
   const [drawer, setDrawer] = useState(false);
   const direct = activeView === "friends" && friendsSection === "dm" ? selectedFriend : null;
   function messageFriend(friend) {
@@ -782,6 +786,7 @@ export default function GaioApp() {
                 <div className="cat-label"><span>DESCOBRIR</span></div>
                 {[
                   { id: "all", label: "Visão geral" },
+                  { id: "social", label: "Gaio Social" },
                   { id: "games", label: "Biblioteca de jogos" },
                   { id: "communities", label: "Comunidades públicas" },
                   { id: "news", label: "Novidades do Gaio" },
@@ -1183,7 +1188,9 @@ export default function GaioApp() {
             onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (
-          exploreSection === "games" ? (
+          exploreSection === "social" ? (
+            <SocialHub openGame={name=>{setGameName(name);setExploreSection("games")}} key={currentUser.id} user={currentUser} friends={friendsList} servers={servers} hub={hub} player={player} />
+          ) : exploreSection === "games" ? (
             <GameLibrary player={player} key={currentUser.id} user={currentUser} friends={friendsList} live={social.live}
               name={gameName} open={setGameName} message={messageFriend}/>
           ) : exploreSection === "shop" ? (
@@ -1193,7 +1200,7 @@ export default function GaioApp() {
               onOpenOldModal={() => setModal("users")}
             />
           ) : (
-            <ExploreView
+            <ExploreView hub={hub}
               player={player}
               user={currentUser}
               friends={friendsList}
@@ -1347,6 +1354,8 @@ export default function GaioApp() {
           </section>
         ) : (
           <>
+            <ChannelTools key={currentUser.id+activeChannel.id} user={currentUser.id} id={activeChannel.id} messages={currentMessages} members={memberMap}>
+            {(filteredMessages) => (
             <section className="messages-wrap" aria-label="Mensagens">
               <div className="channel-welcome">
                 <div className="welcome-icon">
@@ -1358,7 +1367,7 @@ export default function GaioApp() {
                 </div>
               </div>
 
-              {currentMessages.map((msg) => {
+              {filteredMessages.map((msg) => {
                 const author = memberMap[msg.authorId] || currentUser;
                 return (
                   <article key={msg.id} className="msg-row">
@@ -1416,6 +1425,8 @@ export default function GaioApp() {
                 );
               })}
             </section>
+            )}
+            </ChannelTools>
 
             <form className="composer-wrap" onSubmit={handleSendMessage}>
               <div className="composer-box" style={{ position: "relative" }}>
@@ -1789,7 +1800,7 @@ export default function GaioApp() {
       />
 
       <PlusModal open={plusOpen} onClose={() => setPlusOpen(false)} />
-      <VideoPlayer player={player} occupied={Boolean(listenChannel || showDock)} />
+      <VideoPlayer hub={hub} player={player} occupied={Boolean(listenChannel || showDock)} />
       {/* Player persistente "Ouvir junto" — segue o usuário entre canais e abas */}
       {listenChannel && (
         <ListenTogetherPanel

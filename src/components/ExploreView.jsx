@@ -133,6 +133,7 @@ const SPONSORS = [
 ];
 
 export default function ExploreView({
+  hub,
   player,
   user,
   friends = [],
@@ -534,6 +535,7 @@ export default function ExploreView({
                     {(CATEGORY_CONFIG[category] || CATEGORY_CONFIG.all).streamLabel}
                   </span>
                 </div>
+                {liveStreams.filter(s=>hub.data.following?.includes(s.login)).map(s=><button className="pill-btn" key={s.login} onClick={()=>player.playTwitch(s,source)}>🔴 {s.name} está ao vivo · Seguindo</button>)}
                 <VideoSlot player={player} source={"twitch:" + source} />
                 <div
                   style={{
@@ -699,6 +701,7 @@ export default function ExploreView({
                     }}
                   >
                     {newsItems.map((n) => (
+                      <div key={n.id} style={{display:"grid",gap:6}}>
                       <a
                         key={n.id}
                         href={n.url}
@@ -745,6 +748,7 @@ export default function ExploreView({
                           )}
                         </div>
                       </a>
+                      <button className="pill-btn" onClick={()=>hub.update({news:hub.data.news?.some(x=>x.url===n.url)?hub.data.news.filter(x=>x.url!==n.url):[{title:n.title,url:n.url},...(hub.data.news||[])].slice(0,100)})}>{hub.data.news?.some(x=>x.url===n.url)?"Remover dos salvos":"Salvar notícia"}</button></div>
                     ))}
                   </div>
                 )}

@@ -13,6 +13,7 @@ import {
   Paperclip,
   Smile,
 } from "lucide-react";
+import {supabase} from "../lib/supabase";
 import MessageContent from "./MessageContent";
 import MediaPicker from "./MediaPicker";
 import {
@@ -41,6 +42,29 @@ export default function FriendsView({
   const [status, setStatus] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [mutuals, setMutuals] = useState({});
+  const [suggestions, suggest] = useState([]);
+  useEffect(() => {
+    let live = true;
+    if(!supabase || !user?.id?.includes("-"))return;
+    if(section==="all")supabase.rpc("hub_mutuals").then(({data})=>{
+      if(live)setMutuals(Object.fromEntries((data||[]).map(r=>[r.peer,r.total])));
+    });
+    if(section==="add"&&!loading){
+      (async()=>{
+        const {data:mine}=await supabase.from("members").select("server_id").eq("user_id",user.id).limit(40);
+        if(!mine?.length||!live)return;
+        const {data:others}=await supabase.from("members").select("user_id").in("server_id",mine.map(m=>m.server_id)).neq("user_id",user.id).limit(250);
+        const known=new Set([...friends,...incoming,...outgoing].map(x=>x.id));
+        const ids=[...new Set((others||[]).map(x=>x.user_id))].filter(id=>!known.has(id)).slice(0,5);
+        if(!live||!ids.length)return;
+        const {data}=await supabase.from("profiles").select("id,username,display_name").in("id",ids).eq("account_status","active");
+        if(live)suggest(data||[]);
+      })();
+    }
+    return ()=>{live=false};
+  },[user?.id,section,loading]);
 
   // DM
   const [messages, setMessages] = useState([]);
@@ -392,6 +416,9 @@ export default function FriendsView({
               {busy ? "Enviando..." : "Enviar pedido"}
             </button>
           </form>
+          {suggestions.length>0&&<div style={{marginTop:18}}><p>Das suas comunidades</p>
+            {suggestions.map(person=><button className="pill-btn" key={person.id} onClick={()=>setUsername(person.username)}>{person.display_name} · @{person.username}</button>)}
+          </div>}
         </section>
       )}
 
@@ -520,7 +547,7 @@ export default function FriendsView({
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 14 }}>{f.name}</div>
                       <div style={{ fontSize: 12, opacity: 0.68 }}>
-                        @{f.handle}{f.customStatus ? ` • ${f.customStatus}` : ""}
+                        @{f.handle}{mutuals[f.id] ? " · "+mutuals[f.id]+" em comum" : ""}{f.customStatus ? ` • ${f.customStatus}` : ""}
                       </div>
                     </div>
                   </div>
