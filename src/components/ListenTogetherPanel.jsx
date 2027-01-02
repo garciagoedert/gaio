@@ -78,6 +78,30 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
     };
   }, [channelId]);
 
+  useEffect(() => {
+    if (!channelId || !isSupabaseConfigured || !supabase) return;
+    if (!String(channelId).includes("-") || String(channelId).startsWith("c-")) return;
+    supabase
+      .from("channels")
+      .select("pinned_music_url")
+      .eq("id", channelId)
+      .maybeSingle()
+      .then(({ data }) => {
+        const pinnedId = extractYouTubeId(data?.pinned_music_url);
+        if (pinnedId && stateRef.current.queue.length === 0) {
+          setState({
+            queue: [{ id: `pinned-${pinnedId}`, videoId: pinnedId, title: `Fixa · ${pinnedId}`, addedBy: "Canal" }],
+            currentIndex: 0,
+            isPlaying: true,
+            startedAt: Date.now(),
+            position: 0,
+            updatedBy: "Canal",
+          });
+        }
+      })
+      .catch(() => {});
+  }, [channelId]);
+
   const broadcastState = (next) => {
     setState(next);
     if (channelRef.current) {
@@ -109,6 +133,9 @@ export default function ListenTogetherPanel({ channelId, channelName, currentUse
       position: shouldAutoPlay ? 0 : state.position,
       updatedBy: currentUser?.name || "Membro",
     });
+    if (shouldAutoPlay && isSupabaseConfigured && supabase && String(channelId).includes("-") && !String(channelId).startsWith("c-")) {
+      supabase.from("channels").update({ pinned_music_url: urlInput.trim() }).eq("id", channelId).then(() => {}).catch(() => {});
+    }
     setUrlInput("");
   };
 
