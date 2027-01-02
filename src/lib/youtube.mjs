@@ -43,6 +43,7 @@ export function createYouTubeLoader(request = fetch) {
         .map((it) => ({
           id: it.id.videoId,
           title: it.snippet.title || "",
+          channelId: it.snippet.channelId || "",
           channel: it.snippet.channelTitle || "",
           thumbnail:
             it.snippet.thumbnails?.high?.url ||

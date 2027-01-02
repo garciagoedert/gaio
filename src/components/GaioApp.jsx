@@ -55,8 +55,11 @@ import VideoPlayer, { useVideoPlayer } from "./VideoPlayer";
 import GameLibrary from "./GameLibrary";
 import ExploreView from "./ExploreView";
 import SocialPanel from "./SocialPanel";
+import {ChatBar,ChatMessage,useConversation} from "./ChatActions";
 import ChannelTools from "./ChannelTools";
+import CommunityCenter,{ServerDesk} from "./CommunityCenter";
 import SocialHub from "./SocialHub";
+import {useGameSessions} from "./MediaExtras";
 import useHub from "./useHub";
 import useSocial from "./useSocial";
 import CallDock from "./CallDock";
@@ -202,7 +205,7 @@ export default function GaioApp() {
           servers,
           members,
           currentUserId,
-          messagesByChannel,
+          messagesByChannel:Object.fromEntries(Object.entries(messagesByChannel).filter(([key])=>!/^[a-f0-9-]{36}$/i.test(key))),
 
         })
       );
@@ -255,6 +258,8 @@ export default function GaioApp() {
     activeView === "server" && activeServer?.source === "supabase" ? activeServer : null,
     !!connectedVoiceId, setFriendsList, setPendingFriendsCount);
   const hub = useHub(currentUser?.id, social, player.selection, connectedVoiceId);
+  Object.assign(hub,{id:currentUser?.id,friends:friendsList,servers});
+  useGameSessions(currentUser?.id,social.mode==="offline"?null:social.activity?.data?.game?.name,hub.data.sessions);
   hub.alertProblem=useAlerts(currentUser?.id,hub,player);
   useCallHistory(currentUser?.id,connectedVoiceId);
   const [drawer, setDrawer] = useState(false);
@@ -303,6 +308,10 @@ export default function GaioApp() {
 
   const currentMessages = messagesByChannel[activeChannel.id] || [];
 
+  useEffect(()=>{
+    if(currentUser?.id&&new URLSearchParams(location.search).has("jogar")){setActiveView("explore");setExploreSection("center")}
+    else if(currentUser?.id&&new URLSearchParams(location.search).has("comunidade")){setActiveView("explore");setExploreSection("communities")}
+  },[currentUser?.id]);
   const homeIcon = useRef(null);
   useDesktop(currentUser, servers, refreshSupabaseServers, setActiveView, homeIcon);
 
@@ -387,25 +396,14 @@ export default function GaioApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  // Carregar mensagens do canal ativo quando for canal do Supabase
-  useEffect(() => {
-    if (!activeChannel?.id || !isSupabaseConfigured || !supabase) return;
-    if (activeServer?.source !== "supabase") return;
-    if (!String(activeChannel.id).includes("-") || activeChannel.id.startsWith("c-")) return;
-    loadChannelMessages(activeChannel.id).then((msgs) => {
-      if (!msgs) return;
-      setMessagesByChannel((prev) => ({
-        ...prev,
-        [activeChannel.id]: msgs.map((m) => ({
-          id: m.id,
-          authorId: m.authorId,
-          text: m.content,
-          time: m.timestamp,
-          authorName: m.authorName,
-        })),
-      }));
-    });
-  }, [activeChannel?.id, activeServer?.source]);
+  const remoteChannel=activeView==="server"&&activeServer?.source==="supabase"&&activeChannel.type==="text"?activeChannel.id:null;
+  async function syncMessages(){
+    if(!remoteChannel||remoteChannel.startsWith("c-"))return;
+    const msgs=await loadChannelMessages(remoteChannel);
+    setMessagesByChannel(prev=>({...prev,[remoteChannel]:msgs.map(m=>({id:m.id,authorId:m.authorId,text:m.content,time:m.timestamp,authorName:m.authorName}))}));
+  }
+  const chat=useConversation(currentUser?.id,remoteChannel,false,syncMessages);
+  useEffect(()=>{syncMessages();setDraft("")},[remoteChannel,currentUser?.id]);
 
   async function handleCreateServer(e) {
     e.preventDefault();
@@ -555,6 +553,11 @@ export default function GaioApp() {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
+    if(chat.enabled){
+      setDraft("");
+      if(!await chat.send(text))setDraft(d=>d||text);
+      return;
+    }
     const now = new Date();
     const time = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     let msgId = `m-${Date.now()}`;
@@ -795,6 +798,7 @@ export default function GaioApp() {
                 {[
                   { id: "all", label: "Visão geral" },
                   { id: "social", label: "Gaio Social" },
+                  { id: "center", label: "Meu Gaio" },
                   { id: "games", label: "Biblioteca de jogos" },
                   { id: "communities", label: "Comunidades públicas" },
                   { id: "news", label: "Novidades do Gaio" },
@@ -875,6 +879,7 @@ export default function GaioApp() {
         </div>
 
         <nav className="channel-list">
+          {activeServer.source==="supabase" && <ServerDesk key={activeServer.id} server={activeServer}/>}
           {activeServer.source==="supabase" && (roomForm===activeServer.id ? (
             <form key={activeServer.id} style={{padding:10,display:"grid",gap:8}} onSubmit={e=>{
               e.preventDefault();
@@ -1210,7 +1215,9 @@ export default function GaioApp() {
             onOpenOldModal={() => setModal("users")}
           />
         ) : activeView === "explore" ? (
-          exploreSection === "social" ? (
+          exploreSection === "center" ? (
+            <CommunityCenter player={player} key={currentUser.id} user={currentUser} friends={friendsList} hub={hub} open={name=>{setGameName(name);setExploreSection("games")}}/>
+          ) : exploreSection === "social" ? (
             <SocialHub openGame={name=>{setGameName(name);setExploreSection("games")}} key={currentUser.id} user={currentUser} friends={friendsList} servers={servers} hub={hub} player={player} />
           ) : exploreSection === "games" ? (
             <GameLibrary player={player} key={currentUser.id} user={currentUser} friends={friendsList} live={social.live}
@@ -1385,12 +1392,12 @@ export default function GaioApp() {
                 </div>
                 <div className="welcome-title">Bem-vindo a #{activeChannel.name}</div>
                 <div className="welcome-sub">
-                  {activeChannel.topic || `Este é o início do canal #${activeChannel.name}.`}
+                  {chat.state.welcome || activeChannel.topic || `Este é o início do canal #${activeChannel.name}.`}
                 </div>
               </div>
 
               {filteredMessages.map((msg) => {
-                const author = memberMap[msg.authorId] || currentUser;
+                const author = memberMap[msg.authorId] || (msg.authorName ? {name:msg.authorName,avatarText:makeInitials(msg.authorName)} : currentUser);
                 return (
                   <article key={msg.id} className="msg-row">
                     <div
@@ -1417,7 +1424,7 @@ export default function GaioApp() {
                         </span>
                         <span className="msg-time">{msg.time}</span>
                       </div>
-                      <MessageContent content={msg.text} />
+                      <ChatMessage chat={chat} msg={msg} messages={currentMessages} own={msg.authorId===currentUser.id}><MessageContent content={msg.text} /></ChatMessage>
                     </div>
                     <div className="msg-actions">
                       <button
@@ -1450,6 +1457,7 @@ export default function GaioApp() {
             )}
             </ChannelTools>
 
+            <ChatBar chat={chat} messages={currentMessages} setDraft={setDraft}/>
             <form className="composer-wrap" onSubmit={handleSendMessage}>
               <div className="composer-box" style={{ position: "relative" }}>
                 {showPicker && (
@@ -1557,7 +1565,7 @@ export default function GaioApp() {
                 <input
                   className="composer-input"
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => {setDraft(e.target.value);chat.typing()}}
                   placeholder={`Conversar em #${activeChannel.name} como ${currentUser.name}`}
                   aria-label="Mensagem"
                 />

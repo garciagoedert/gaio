@@ -48,6 +48,8 @@ export async function POST(req) {
     db.from("profiles").select("display_name,username").eq("id",identity).maybeSingle()
   ]);
   if (!member && !owner) return fail("Entre na comunidade primeiro.", 403);
+  const {data:allowed,error:ruleError}=await db.rpc("ga_server",{action:"allowed",s:channel.server_id,p:{}});
+  if(ruleError||!allowed)return fail("Confira e aceite as regras na Central da comunidade.",403);
   const name = profile?.display_name || profile?.username || identity;
 
   const at = new AccessToken(apiKey, apiSecret, {

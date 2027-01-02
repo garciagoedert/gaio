@@ -148,7 +148,7 @@ export default function ExploreView({
   const [servers, setServers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(()=>new URLSearchParams(window.location.search).get("comunidade")||"");
   const [category, setCategory] = useState("all");
   const [error, setError] = useState("");
   const [section, setSection] = useState(initialSection);
@@ -271,7 +271,7 @@ export default function ExploreView({
   const filteredServers = useMemo(() => {
     const q = query.trim().toLowerCase();
     return servers.filter((s) => {
-      const text = `${s.name || ""} ${s.description || ""}`.toLowerCase();
+      const text = `${s.name || ""} ${s.description || ""} ${s.slug||""}`.toLowerCase();
       const matchesQuery = !q || text.includes(q);
       const matchesCat =
         category === "all" ||

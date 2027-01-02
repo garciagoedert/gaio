@@ -14,6 +14,7 @@ import {
   Smile,
 } from "lucide-react";
 import {supabase} from "../lib/supabase";
+import {ChatBar,ChatMessage,useConversation} from "./ChatActions";
 import MessageContent from "./MessageContent";
 import MediaPicker from "./MediaPicker";
 import {
@@ -154,23 +155,14 @@ export default function FriendsView({
     }
   }
 
-  async function handleSendDm(e) {
+  const selectedId=section==="dm"?selectedFriend?.id:null;
+  const chat=useConversation(user.id,selectedId,true,async()=>setMessages(await loadDirectMessages(user.id,selectedId)));
+  useEffect(()=>{setDraft("");setMessages([])},[selectedId]);
+  async function handleSendDm(e){
     e.preventDefault();
-    if (!draft.trim() || !selectedFriend?.id || !user?.id) return;
-    const text = draft.trim();
+    const text=draft.trim();if(!text)return;
     setDraft("");
-    setError("");
-    try {
-      const msg = await sendDirectMessage({
-        senderId: user.id,
-        receiverId: selectedFriend.id,
-        content: text,
-      });
-      if (msg) setMessages((prev) => [...prev, msg]);
-    } catch (err) {
-      setError(err?.message || "Erro ao enviar mensagem.");
-      setDraft(text);
-    }
+    if(!await chat.send(text))setDraft(d=>d||text);
   }
 
   if (section === "dm" && selectedFriend) {
@@ -248,7 +240,7 @@ export default function FriendsView({
                         boxShadow: "0 4px 14px rgba(0,0,0,0.16)",
                       }}
                     >
-                      <MessageContent content={m.content} />
+                      <ChatMessage chat={chat} msg={m} messages={messages} own={isMe}><MessageContent content={m.content}/></ChatMessage>
                       <div
                         style={{
                           marginTop: 4,
@@ -267,6 +259,7 @@ export default function FriendsView({
           )}
         </div>
 
+        <ChatBar chat={chat} messages={messages} setDraft={setDraft}/>
         <form
           onSubmit={handleSendDm}
           style={{
@@ -354,7 +347,7 @@ export default function FriendsView({
             <input
               placeholder={`Conversar com ${selectedFriend.name}...`}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {setDraft(e.target.value);chat.typing()}}
               style={{
                 flex: 1,
                 background: "transparent",

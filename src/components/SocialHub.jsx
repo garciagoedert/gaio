@@ -14,6 +14,7 @@ import {
   Settings2,
 } from "lucide-react";
 import {AlertSettings,Annual} from "./HubExtras";
+import {History} from "./MediaExtras";
 import ReleaseCalendar from "./ReleaseCalendar";
 import "./hub.css";
 
@@ -946,6 +947,7 @@ export default function SocialHub({
         {tab === "Agenda" && <ReleaseCalendar hub={hub} open={openGame} />}
         {tab === "Salvos" && (
           <>
+            <History hub={hub} play={play}/>
             {hub.data.following?.length > 0 && (
               <div className="hub-card">
                 <h3>Seguindo na Twitch</h3>
@@ -1000,7 +1002,7 @@ export default function SocialHub({
                   </button>
                 </div>
               ))}
-            <small>Salvos neste dispositivo · até 100 vídeos e canais</small>
+            <small>Assistir mais tarde · até 100 vídeos e canais neste dispositivo</small>
             {!hub.saved.length && (
               <div className="hub-card">
                 Use o marcador no player do YouTube ou da Twitch para guardar

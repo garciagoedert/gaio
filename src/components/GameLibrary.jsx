@@ -1,4 +1,5 @@
 "use client";
+import {ReviewResponses} from "./CommunityCenter";
 import { useState, useEffect } from "react";
 import { VideoSlot } from "./VideoPlayer";
 import { Heart, ArrowLeft, Star } from "lucide-react";
@@ -397,6 +398,7 @@ function Reviews({ game, user }) {
               </b>{" "}
               · {"★".repeat(r.rating)}
               <p>{r.body}</p>
+              <ReviewResponses game={game} author={r.user_id}/>
             </article>
           ))}
         </>

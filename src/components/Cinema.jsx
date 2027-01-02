@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 const sdk = new Map();
-function load(twitch) {
+export function load(twitch) {
   const name = twitch ? "Twitch" : "YT";
   if (window[name]?.Player) return Promise.resolve(window[name]);
   if (!sdk.has(name))

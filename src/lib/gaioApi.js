@@ -1,3 +1,4 @@
+import {socialAction} from "./community";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 export async function getActiveSessionUser() {
@@ -103,6 +104,7 @@ export async function loadMyServers(userId) {
     ownerId: s.owner_id,
     isPublic: Boolean(s.is_public),
     description: s.description || "",
+    slug: s.slug,
     inviteCode: s.invite_code || "",
     iconUrl: s.icon_url || "",
     bannerUrl: s.banner_url || "",
@@ -139,6 +141,7 @@ export async function loadExploreServers() {
     ownerId: s.owner_id,
     isPublic: true,
     description: s.description || "Comunidade aberta na aba Explorar do Gaio.",
+    slug: s.slug,
     inviteCode: s.invite_code || "",
     iconUrl: s.icon_url || "",
     bannerUrl: s.banner_url || "",
@@ -374,10 +377,10 @@ export async function loadChannelMessages(channelId) {
     .from("messages")
     .select("id, channel_id, author_id, content, created_at, profiles:author_id(id, username, display_name)")
     .eq("channel_id", channelId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(100);
   if (error || !data) return [];
-  return data.map((m) => ({
+  return data.reverse().map((m) => ({
     id: m.id,
     authorId: m.author_id,
     authorName: m.profiles?.display_name || "Usuário",
@@ -598,10 +601,10 @@ export async function loadDirectMessages(userId, friendId) {
     .or(
       `and(sender_id.eq.${userId},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${userId})`
     )
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(200);
   if (error || !data) return [];
-  return data.map((m) => ({
+  return data.reverse().map((m) => ({
     id: m.id,
     senderId: m.sender_id,
     receiverId: m.receiver_id,
@@ -995,33 +998,7 @@ export async function loadMyRedemptions(userId) {
 
 export async function redeemShopItem({ userId, item, currentXp }) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Supabase não configurado.");
-  if ((currentXp || 0) < item.cost_xp) {
-    throw new Error("XP insuficiente para resgatar este item.");
-  }
-  const nextXp = currentXp - item.cost_xp;
-  const { error: rErr } = await supabase.from("shop_redemptions").insert({
-    user_id: userId,
-    item_id: item.id,
-    cost_xp: item.cost_xp,
-    status: "fulfilled",
-  });
-  if (rErr) throw rErr;
-
-  await supabase.from("xp_ledger").insert({
-    user_id: userId,
-    amount: -item.cost_xp,
-    reason: `Resgate na Lojinha: ${item.title}`,
-    kind: "purchase",
-    ref_id: item.slug,
-  });
-
-  const { error: uErr } = await supabase
-    .from("profiles")
-    .update({ xp_balance: nextXp })
-    .eq("id", userId);
-  if (uErr) throw uErr;
-
-  return nextXp;
+  return socialAction("buy",{item:item.id,cost:item.cost_xp});
 }
 
 export async function boostCommunity(communityId, source = "xp") {
