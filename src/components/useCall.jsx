@@ -58,7 +58,7 @@ export default function useCall(userId) {
     if (!ptt) return;
     const release = () => microphone(true);
     function down(e) {
-      if (e.code !== "Space" || e.target.closest?.("input,textarea,select,button,[contenteditable]")) return;
+      if (document.querySelector(".call-dialog[open]") || e.code !== "Space" || e.target.closest?.("input,textarea,select,button,[contenteditable]")) return;
       e.preventDefault();
       if (!e.repeat) microphone(false);
     }
@@ -143,7 +143,7 @@ export default function useCall(userId) {
     catch { error("Recurso indisponível. Confira o dispositivo e as permissões."); }
   }
   const me = call.people?.[userId];
-  const settings = call.pending ? (
+  const callNotice = call.pending ? (
     <button
       onClick={leaveVoice}
       style={{
@@ -159,53 +159,13 @@ export default function useCall(userId) {
     >
       Conectando… Cancelar
     </button>
-  ) : call.id && (
-    <div
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 8,
-        alignItems: "center",
-        padding: "8px 12px",
-        background: "rgba(13,20,32,0.85)",
-        border: "1px solid rgba(255,255,255,0.08)",
-        borderRadius: 14,
-        marginBottom: 8,
-      }}
-    >
-      {call.blocked && (
-        <button
-          onClick={() => action((r) => r.startAudio())}
-          style={{
-            padding: "5px 12px",
-            borderRadius: 999,
-            border: "none",
-            background: "#00D26A",
-            color: "#052113",
-            fontSize: 12,
-            fontWeight: 800,
-            cursor: "pointer",
-          }}
-        >
-          Ativar som
-        </button>
-      )}
+  ) : call.id && call.blocked && (
+    <button className="call-unblock" onClick={() => action((r) => r.startAudio())}>Ativar som</button>
+  );
+  const settings = call.id && (
+    <div className="call-fields">
       {Object.entries({ audioinput: "Microfone", videoinput: "Câmera", audiooutput: "Saída" }).map(([kind, label]) => (
-        <label
-          key={kind}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "4px 10px",
-            borderRadius: 10,
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.09)",
-            fontSize: 11,
-            fontWeight: 700,
-            color: "#94a3b8",
-          }}
-        >
+        <label key={kind}>
           <span>{label}</span>
           <select
             defaultValue=""
@@ -215,17 +175,6 @@ export default function useCall(userId) {
                 if (!(await r.switchActiveDevice(kind, id))) throw Error();
               });
             }}
-            style={{
-              maxWidth: 150,
-              background: "#0a0f17",
-              color: "#e2e8f0",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 8,
-              padding: "3px 6px",
-              fontSize: 11,
-              outline: "none",
-              cursor: "pointer",
-            }}
           >
             <option disabled value="">Selecionar</option>
             {devices.filter((d) => d.kind === kind && d.deviceId).map((d, i) => (
@@ -234,23 +183,7 @@ export default function useCall(userId) {
           </select>
         </label>
       ))}
-      <label
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 7,
-          marginLeft: "auto",
-          padding: "5px 11px",
-          borderRadius: 10,
-          background: ptt ? "rgba(0,210,106,0.16)" : "rgba(255,255,255,0.04)",
-          border: ptt ? "1px solid rgba(0,210,106,0.45)" : "1px solid rgba(255,255,255,0.09)",
-          color: ptt ? "#86efac" : "#cbd5e1",
-          fontSize: 11,
-          fontWeight: 700,
-          cursor: "pointer",
-          userSelect: "none",
-        }}
-      >
+      <label className="call-ptt">
         <input
           type="checkbox"
           checked={ptt}
@@ -265,7 +198,7 @@ export default function useCall(userId) {
       </label>
     </div>
   );
-  return { settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
+  return { callNotice, settings, mediaError, setMediaError:error, connectedVoiceId:call.id, people:call.people || {},
     voiceState:call.id ? {[call.id]:Object.keys(call.people)} : {}, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream:me?.camera, screenStream:me?.screen,
     videoOn:!!me?.camera, screenOn:!!me?.screen,

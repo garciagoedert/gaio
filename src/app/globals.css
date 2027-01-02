@@ -548,7 +548,8 @@ button {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  container-type: size;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 14px;
   overflow-y: auto;
   align-content: start;
@@ -559,7 +560,10 @@ button {
   border: 2px solid var(--border);
   border-radius: 14px;
   aspect-ratio: 16 / 10;
-  max-height: calc(100vh - 220px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100cqh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -598,7 +602,44 @@ button {
   border-radius: 99px;
 }
 
+.stage-grid:has(> .stage-tile:only-child) {
+  grid-template-rows: minmax(0, 1fr);
+}
+.stage-grid > .stage-tile:only-child {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.call-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(400px, 92vw);
+  max-height: 90dvh;
+  background: var(--bg-sidebar);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.call-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.call-dialog > div { padding: 20px; }
+.call-dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.call-dialog h2 { font-size: 18px; }
+.call-fields { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.call-fields label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; }
+.call-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.call-fields .call-ptt { display: flex; align-items: center; cursor: pointer; padding-block: 6px; }
+.call-unblock { align-self: center; background: #00d26a; color: #052113; padding: 8px 16px; border-radius: 20px; }
+
 .stage-controls {
+  flex-wrap: wrap;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -814,7 +855,8 @@ button {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #080c11;
   border-radius: 12px;
 }
 

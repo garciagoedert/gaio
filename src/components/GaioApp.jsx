@@ -106,7 +106,8 @@ export default function GaioApp() {
   const [draft, setDraft] = useState("");
   const [showPicker, setShowPicker] = useState(false);
   const [showMembers, setShowMembers] = useState(true);
-  const {settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
+  const callDialog = useRef(null);
+  const {callNotice, settings, people, voiceState, connectedVoiceId, muted, deafened, setDeafened,
     toggleMute, joinVoice, leaveVoice, cameraStream, screenStream, videoOn, screenOn,
     toggleCamera, toggleScreen, mediaError, setMediaError} = useCall(currentUserId);
 
@@ -1146,7 +1147,7 @@ export default function GaioApp() {
           )
         ) : isVoiceView ? (
           <section className="voice-stage" aria-label="Palco de voz">
-            {settings}
+            {callNotice}
             {mediaError && <div className="media-error">{mediaError}</div>}
 
             <div className="stage-grid">
@@ -1247,6 +1248,22 @@ export default function GaioApp() {
                 >
                   <MonitorUp size={18} />
                 </button>
+                <button className="ctrl-btn" title="Configurações da chamada" aria-haspopup="dialog"
+                  onClick={() => callDialog.current.showModal()}>
+                  <Settings size={18} />
+                </button>
+                <dialog ref={callDialog} className="call-dialog" aria-labelledby="call-title"
+                  onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+                  <div>
+                    <header>
+                      <h2 id="call-title">Áudio e vídeo</h2>
+                      <button className="ctrl-btn" aria-label="Fechar" onClick={() => callDialog.current.close()}>
+                        <X size={18} />
+                      </button>
+                    </header>
+                    {settings}
+                  </div>
+                </dialog>
                 <button
                   className="ctrl-btn hangup"
                   title="Sair da call"
