@@ -208,11 +208,11 @@ export default function PatrocinadoresPage() {
             </div>
           </div>
 
-          <div style={{ position: "relative", paddingTop: 28 }}>
+          <div style={{ position: "relative", paddingTop: 42 }}>
             <div
               style={{
                 position: "absolute",
-                top: -28,
+                top: -6,
                 right: 12,
                 zIndex: 2,
                 pointerEvents: "none",
@@ -222,7 +222,6 @@ export default function PatrocinadoresPage() {
             </div>
 
             <div
-              className="landing-preview"
               style={{
                 background: "#101528",
                 borderRadius: 20,
@@ -230,16 +229,17 @@ export default function PatrocinadoresPage() {
                 boxShadow: "0 30px 90px rgba(0,0,0,0.55)",
                 overflow: "hidden",
                 display: "grid",
+                gridTemplateColumns: "54px 140px 1fr",
+                minHeight: 290,
                 position: "relative",
                 zIndex: 1,
               }}
             >
               {/* Rail */}
               <div
-                className="preview-rail"
                 style={{
                   background: "#0b0e1c",
-                  padding: "12px 0",
+                  padding: "14px 0",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
@@ -259,7 +259,15 @@ export default function PatrocinadoresPage() {
               </div>
 
               {/* Sidebar */}
-              <div className="preview-channels" style={{ background: "#141a31", padding: 12, alignContent: "start", gap: 14 }}>
+              <div
+                style={{
+                  background: "#141a31",
+                  padding: 12,
+                  display: "grid",
+                  alignContent: "start",
+                  gap: 14,
+                }}
+              >
                 <div style={{ fontWeight: 800, fontSize: 13 }}>Gaio Brasil</div>
                 <div style={{ display: "grid", gap: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.55 }}>COMUNIDADE</div>
@@ -279,7 +287,16 @@ export default function PatrocinadoresPage() {
               </div>
 
               {/* Main chat mockup */}
-              <div className="preview-chat" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+              <div
+                style={{
+                  padding: 14,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  minWidth: 0,
+                }}
+              >
                 <div style={{ display: "grid", gap: 12 }}>
                   <div style={{ fontSize: 13, fontWeight: 800, paddingBottom: 8, borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 6 }}>
                     <Hash size={14} opacity={0.7} /> geral
